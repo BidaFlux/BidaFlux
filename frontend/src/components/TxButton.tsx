@@ -15,9 +15,9 @@ interface Props {
   request: () => WriteArgs | Promise<WriteArgs>;
   disabled?: boolean;
   onDone?: (receipt: TransactionReceipt) => void;
-  /** Shown on hover: what the button does. */
+  /** Shown on hover while the button can be used: what it does. */
   hint?: string;
-  /** Shown in red under the button while no wallet is connected, so the disabled button explains itself. */
+  /** While no wallet is connected: shown on hover instead of `hint`, and in red under the button, so the disabled button explains itself. */
   notConnectedText?: string;
 }
 
@@ -50,11 +50,12 @@ export default function TxButton({ chainId, label, request, disabled, onDone, hi
   }
 
   const busy = status === "wallet" || status === "pending";
+  const tooltip = !isConnected && notConnectedText ? notConnectedText : hint;
   return (
     <div className="tx">
       {/* The tooltip sits on a wrapper because some browsers show no tooltip for a disabled button. */}
-      <span className="tx-btn" title={hint}>
-        <button className="btn" disabled={disabled || !isConnected || busy} onClick={run} aria-description={hint}>
+      <span className="tx-btn" title={tooltip}>
+        <button className="btn" disabled={disabled || !isConnected || busy} onClick={run} aria-description={tooltip}>
           {status === "wallet" ? "Confirm in wallet…" : status === "pending" ? "Waiting for block…" : label}
         </button>
       </span>
