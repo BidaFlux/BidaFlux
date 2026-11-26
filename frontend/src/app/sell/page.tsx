@@ -89,9 +89,15 @@ export default function Sell() {
   const payoutsOk = buyerChains.every((c) => isAddress(payoutFor(c.id)));
   const stepOk = [isAddress(nft) && tokenId !== "" && ownsToken, priceOk, payoutsOk, true][step];
   const previewCurve = priceOk ? { start: 0n, startPrice: start, reservePrice: reserve, decrement: dec, interval: BigInt(interval) } : undefined;
+  const mintShown = Boolean(deployment.nft && nft.toLowerCase() === deployment.nft.toLowerCase());
+  // No hint until there is a token ID to check; without a wallet the mint button says why it is disabled.
   const ownershipHint = !idReady
-    ? "Mint a demo NFT above (or enter the ID of one you own)."
-    : owner.isLoading
+    ? ""
+    : !address
+      ? mintShown
+        ? ""
+        : "Connect your wallet to check that you own this token."
+      : owner.isLoading
       ? "Checking who owns this token…"
       : owner.error
         ? "This token does not exist yet. Mint one first."
@@ -144,10 +150,12 @@ export default function Sell() {
                 <input type="checkbox" checked={manualId} onChange={(e) => setManualId(e.target.checked)} /> I already own an NFT,
                 let me enter its ID
               </label>
-              {deployment.nft && nft.toLowerCase() === deployment.nft.toLowerCase() && (
+              {mintShown && (
                 <TxButton
                   chainId={baseSepolia.id}
                   label="Mint a demo NFT"
+                  hint="Mints a free test NFT to your connected wallet on Base Sepolia, so you have something to auction. Its token ID is filled in for you."
+                  notConnectedText="No wallet connected. Connect your wallet to mint a demo NFT."
                   request={() => ({ address: deployment.nft!, abi: nftAbi, functionName: "mint", chainId: baseSepolia.id })}
                   onDone={(r) => {
                     const t = parseEventLogs({ abi: nftAbi, logs: r.logs, eventName: "Transfer" })[0];
