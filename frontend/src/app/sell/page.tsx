@@ -89,7 +89,8 @@ export default function Sell() {
   const payoutsOk = buyerChains.every((c) => isAddress(payoutFor(c.id)));
   const stepOk = [isAddress(nft) && tokenId !== "" && ownsToken, priceOk, payoutsOk, true][step];
   const previewCurve = priceOk ? { start: 0n, startPrice: start, reservePrice: reserve, decrement: dec, interval: BigInt(interval) } : undefined;
-  const mintShown = Boolean(deployment.nft && nft.toLowerCase() === deployment.nft.toLowerCase());
+  // The mint button (and its "no wallet" notice) is for the demo NFT only, and hidden once the seller says they own an NFT.
+  const mintShown = !manualId && Boolean(deployment.nft && nft.toLowerCase() === deployment.nft.toLowerCase());
   // No hint until there is a token ID to check; without a wallet the mint button says why it is disabled.
   const ownershipHint = !idReady
     ? ""
