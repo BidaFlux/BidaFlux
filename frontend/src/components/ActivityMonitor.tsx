@@ -3,17 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { buildActivity, REJECT_REASONS, type ActivityRow, type Step } from "@/lib/activity";
+import { activityRows, buildActivity, REJECT_REASONS, type ActivityRow, type Step } from "@/lib/activity";
 import { useAuctionData, type FeedEvent } from "@/lib/auctionData";
 import { addressUrl, CANONICAL_CHAIN, chainById, lasna } from "@/lib/chains";
 import { deployment } from "@/lib/config";
-import { fmtTime, fmtToken, shortAddr } from "@/lib/format";
+import { fmtToken, shortAddr } from "@/lib/format";
 import { fmtLatency, summarize } from "@/lib/latency";
-import { blockTimestamp } from "@/lib/logs";
-import { loadReactiveTxs } from "@/lib/reactiveTxs";
+import { blockTimestamp, snapshotTime } from "@/lib/logs";
+import { loadReactiveTxs, reactiveTxsFromSnapshot } from "@/lib/reactiveTxs";
+import { useSeed } from "@/lib/seed";
 import { pendingLabel } from "@/lib/status";
 import { useNow } from "@/lib/useNow";
 import { Empty, ErrorState, Loading } from "./States";
+import Time from "./Time";
 import TxLink from "./TxLink";
 
 const FILTERS = ["All", "Processing", "Won", "Rejected"] as const;
@@ -28,7 +30,7 @@ function StepCell({ step, label }: { step?: Step; label: string }) {
         <>
           <TxLink chainId={step.chainId} hash={step.txHash} />
           <div className="small">
-            {chainById(step.chainId)?.name} · {fmtTime(step.ts)}
+            {chainById(step.chainId)?.name} · <Time ts={step.ts} />
           </div>
         </>
       )}
@@ -49,11 +51,24 @@ const FEED_LABEL: Record<FeedEvent["kind"], string> = {
 
 /** Auction creations, reclaims and vault deposits/withdrawals: every transaction that is not an intent. */
 function Feed({ events }: { events: FeedEvent[] }) {
+  const seed = useSeed();
   const times = useQuery({
     queryKey: ["feed-times", events.length],
     queryFn: async () => {
       const m: Record<string, bigint> = {};
       await Promise.all(events.map(async (e) => (m[e.txHash] = e.ts ?? (await blockTimestamp(e.chainId, e.blockNumber)))));
+      return m;
+    },
+    // Server-rendered: every block time is already in the snapshot.
+    initialData: () => {
+      const s = seed?.snapshot;
+      if (!s) return undefined;
+      const m: Record<string, bigint> = {};
+      for (const e of events) {
+        const ts = e.ts ?? snapshotTime(s, e.chainId, e.blockNumber);
+        if (ts === undefined) return undefined;
+        m[e.txHash] = ts;
+      }
       return m;
     },
   });
@@ -92,7 +107,7 @@ function Feed({ events }: { events: FeedEvent[] }) {
                 {e.kind === "nftApproved" && `NFT #${e.tokenId?.toString()} · ${shortAddr(e.account ?? "")} → ${shortAddr(e.spender ?? "")}`}
               </td>
               <td>{chainById(e.chainId)?.name}</td>
-              <td className="small">{times.data?.[e.txHash] !== undefined ? fmtTime(times.data[e.txHash]) : "…"}</td>
+              <td className="small">{times.data?.[e.txHash] !== undefined ? <Time ts={times.data[e.txHash]} /> : "…"}</td>
               <td>
                 <TxLink chainId={e.chainId} hash={e.txHash} />
               </td>
@@ -108,12 +123,26 @@ export default function ActivityMonitor() {
   const now = useNow();
   const [filter, setFilter] = useState<Filter>("All");
   const shared = useAuctionData();
-  const reactive = useQuery({ queryKey: ["reactive-txs", deployment.coordinator], queryFn: loadReactiveTxs, refetchInterval: 10_000 });
+  const seed = useSeed();
+  const seededAt = seed ? seed.now * 1000 : undefined;
+  const reactive = useQuery({
+    queryKey: ["reactive-txs", deployment.coordinator],
+    queryFn: loadReactiveTxs,
+    refetchInterval: 10_000,
+    initialData: () => reactiveTxsFromSnapshot(seed?.snapshot),
+    initialDataUpdatedAt: seededAt,
+  });
   const d = shared.data;
   const rows = useQuery({
     queryKey: ["activity-rows", d?.intents.length, d?.intents.filter((i) => i.decision).length, d?.intents.filter((i) => i.vault).length, reactive.data?.length],
     enabled: Boolean(d),
     queryFn: () => buildActivity(d!, reactive.data ?? []),
+    // Server-rendered: rows are built from the snapshot's block times, with no RPC call.
+    initialData: () => {
+      const s = seed?.snapshot;
+      return s && d ? activityRows(d, reactive.data ?? [], (chainId, block) => snapshotTime(s, chainId, block)) : undefined;
+    },
+    initialDataUpdatedAt: seededAt,
   });
 
   if (shared.isLoading || (d && rows.isLoading)) return <Loading label="Reading events from Base Sepolia, Unichain Sepolia and Lasna…" />;

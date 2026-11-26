@@ -35,25 +35,39 @@ export interface ActivityRow {
 
 const diff = (a?: bigint, b?: bigint) => (a !== undefined && b !== undefined ? Number(b - a) : undefined);
 
-/** Adds block timestamps (cached per block) to the shared intent data. Never fills in a step that has no log. */
-export async function buildActivity(data: AuctionData, reactive: ReactiveTx[]): Promise<ActivityRow[]> {
-  const step = async (r?: { chainId: number; txHash: `0x${string}`; blockNumber: bigint }): Promise<Step | undefined> =>
-    r ? { chainId: r.chainId, txHash: r.txHash, ts: await blockTimestamp(r.chainId, r.blockNumber) } : undefined;
+type TimeOf = (chainId: number, blockNumber: bigint) => bigint | undefined;
+type Located = { chainId: number; txHash: `0x${string}`; blockNumber: bigint };
 
-  const rows = await Promise.all(
-    data.intents.map(async (intent): Promise<ActivityRow> => {
-      const [decision, vault] = await Promise.all([step(intent.decision), step(intent.vault)]);
-      const source: Step = { chainId: intent.source.chainId, txHash: intent.source.txHash, ts: intent.intentTs };
-      return {
-        intent,
-        source,
-        decision,
-        vault,
-        reactive: reactiveFor(intent, reactive),
-        hop1: diff(source.ts, decision?.ts),
-        hop2: diff(decision?.ts, vault?.ts),
-      };
-    }),
-  );
-  return rows.sort((a, b) => Number(b.source.ts - a.source.ts));
+/** Builds the rows when every needed block time is known; undefined otherwise. Never fills in a step that has no log. */
+export function activityRows(data: AuctionData, reactive: ReactiveTx[], timeOf: TimeOf): ActivityRow[] | undefined {
+  let complete = true;
+  const step = (r?: Located): Step | undefined => {
+    if (!r) return undefined;
+    const ts = timeOf(r.chainId, r.blockNumber);
+    if (ts === undefined) complete = false;
+    return { chainId: r.chainId, txHash: r.txHash, ts: ts ?? 0n };
+  };
+  const rows = data.intents.map((intent): ActivityRow => {
+    const decision = step(intent.decision);
+    const vault = step(intent.vault);
+    const source: Step = { chainId: intent.source.chainId, txHash: intent.source.txHash, ts: intent.intentTs };
+    return {
+      intent,
+      source,
+      decision,
+      vault,
+      reactive: reactiveFor(intent, reactive),
+      hop1: diff(source.ts, decision?.ts),
+      hop2: diff(decision?.ts, vault?.ts),
+    };
+  });
+  return complete ? rows.sort((a, b) => Number(b.source.ts - a.source.ts)) : undefined;
+}
+
+/** Adds block timestamps (cached per block, usually already known from the server index) to the shared intent data. */
+export async function buildActivity(data: AuctionData, reactive: ReactiveTx[]): Promise<ActivityRow[]> {
+  const times = new Map<string, bigint>();
+  const needed = data.intents.flatMap((i) => [i.decision, i.vault]).filter((r): r is NonNullable<typeof r> => Boolean(r));
+  await Promise.all(needed.map(async (r) => times.set(`${r.chainId}:${r.blockNumber}`, await blockTimestamp(r.chainId, r.blockNumber))));
+  return activityRows(data, reactive, (chainId, blockNumber) => times.get(`${chainId}:${blockNumber}`))!;
 }

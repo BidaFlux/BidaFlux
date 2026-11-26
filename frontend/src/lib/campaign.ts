@@ -1,4 +1,5 @@
 import type { Address } from "viem";
+import type { SerializedCampaign } from "./indexTypes";
 import { escrowAbi } from "@/abi";
 import { CANONICAL_CHAIN } from "./chains";
 import { deployment } from "./config";
@@ -49,4 +50,18 @@ export async function readCampaign(id: `0x${string}`): Promise<Campaign> {
     args: [id],
   });
   return decodeCampaign(id, t);
+}
+
+export type { SerializedCampaign };
+
+const BIGINT_FIELDS = ["tokenId", "start", "expiry", "startPrice", "reservePrice", "decrement", "interval", "winnerChainId", "price"] as const;
+
+export function serializeCampaign(c: Campaign): SerializedCampaign {
+  return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, String(v)])) as SerializedCampaign;
+}
+
+export function deserializeCampaign(s: SerializedCampaign): Campaign {
+  const c = { ...s } as unknown as Record<string, unknown>;
+  for (const k of BIGINT_FIELDS) c[k] = BigInt(s[k]);
+  return c as unknown as Campaign;
 }
