@@ -17,7 +17,7 @@ interface Props {
   onDone?: (receipt: TransactionReceipt) => void;
   /** Shown on hover while the button can be used: what it does. */
   hint?: string;
-  /** While no wallet is connected: shown on hover instead of `hint`, and in red under the button, so the disabled button explains itself. */
+  /** Shown on hover instead of `hint` while no wallet is connected, so the disabled button explains itself. */
   notConnectedText?: string;
 }
 
@@ -59,7 +59,6 @@ export default function TxButton({ chainId, label, request, disabled, onDone, hi
           {status === "wallet" ? "Confirm in wallet…" : status === "pending" ? "Waiting for block…" : label}
         </button>
       </span>
-      {!isConnected && notConnectedText && <span className="small err">{notConnectedText}</span>}
       {hash && (
         <span className="small">
           {status === "done" ? "Confirmed " : "Sent "}
