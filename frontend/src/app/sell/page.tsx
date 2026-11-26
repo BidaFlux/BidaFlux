@@ -152,17 +152,19 @@ export default function Sell() {
                 let me enter its ID
               </label>
               {mintShown && (
-                <TxButton
-                  chainId={baseSepolia.id}
-                  label="Mint a demo NFT"
-                  hint="Mints a free test NFT to your connected wallet on Base Sepolia, so you have something to auction. Its token ID is filled in for you."
-                  notConnectedText="No wallet connected. Connect your wallet to mint a demo NFT."
-                  request={() => ({ address: deployment.nft!, abi: nftAbi, functionName: "mint", chainId: baseSepolia.id })}
-                  onDone={(r) => {
-                    const t = parseEventLogs({ abi: nftAbi, logs: r.logs, eventName: "Transfer" })[0];
-                    if (t) setTokenId(t.args.tokenId.toString());
-                  }}
-                />
+                <div className="mint-action">
+                  <TxButton
+                    chainId={baseSepolia.id}
+                    label="Mint a demo NFT"
+                    hint="Mints a free test NFT to your connected wallet on Base Sepolia, so you have something to auction. Its token ID is filled in for you."
+                    notConnectedText="No wallet connected. Connect your wallet to mint a demo NFT."
+                    request={() => ({ address: deployment.nft!, abi: nftAbi, functionName: "mint", chainId: baseSepolia.id })}
+                    onDone={(r) => {
+                      const t = parseEventLogs({ abi: nftAbi, logs: r.logs, eventName: "Transfer" })[0];
+                      if (t) setTokenId(t.args.tokenId.toString());
+                    }}
+                  />
+                </div>
               )}
               {!stepOk && ownershipHint && <p className="small err">{ownershipHint}</p>}
             </div>
