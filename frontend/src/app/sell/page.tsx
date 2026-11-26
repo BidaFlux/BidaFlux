@@ -91,20 +91,27 @@ export default function Sell() {
   const previewCurve = priceOk ? { start: 0n, startPrice: start, reservePrice: reserve, decrement: dec, interval: BigInt(interval) } : undefined;
   // The mint button (and its "no wallet" notice) is for the demo NFT only, and hidden once the seller says they own an NFT.
   const mintShown = !manualId && Boolean(deployment.nft && nft.toLowerCase() === deployment.nft.toLowerCase());
+  // Creating an auction moves the NFT into the escrow, so the escrow owning it means it is up for auction, not that something failed.
+  const inEscrow = Boolean(deployment.escrow) && owner.data?.toLowerCase() === deployment.escrow!.toLowerCase();
+  const justCreated = Boolean(created && created.tokenId === tokenId);
   // No hint until there is a token ID to check; without a wallet the mint button says why it is disabled.
   const ownershipHint = !idReady
     ? ""
-    : !address
-      ? mintShown
-        ? ""
-        : "Connect your wallet to check that you own this token."
-      : owner.isLoading
+    : owner.isLoading
       ? "Checking who owns this token…"
       : owner.error
         ? "This token does not exist yet. Mint one first."
-        : !ownsToken
-          ? "The connected wallet does not own this token."
-          : "";
+        : inEscrow
+          ? justCreated
+            ? ""
+            : "This NFT is already up for auction: the escrow holds it until it sells or its seller reclaims it."
+          : !address
+            ? mintShown
+              ? ""
+              : "Connect your wallet to check that you own this token."
+            : !ownsToken
+              ? "The connected wallet does not own this token."
+              : "";
 
   const ctaHint = !ready && ownershipHint ? ownershipHint : "";
   const shownSteps = [0, 1, 2, 3];
