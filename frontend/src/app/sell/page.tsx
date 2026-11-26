@@ -60,7 +60,8 @@ export default function Sell() {
     functionName: "ownerOf",
     args: [idReady ? BigInt(tokenId) : 0n],
     chainId: baseSepolia.id,
-    query: { enabled: idReady, refetchInterval: 4000 },
+    // A revert (token does not exist) gives the same answer on every try, so only network errors are retried.
+    query: { enabled: idReady, refetchInterval: 4000, retry: (failures, e) => !/revert/i.test(e.message) && failures < 3 },
   });
   const ownsToken = !!address && owner.data?.toLowerCase() === address.toLowerCase();
 
@@ -94,13 +95,15 @@ export default function Sell() {
   // Creating an auction moves the NFT into the escrow, so the escrow owning it means it is up for auction, not that something failed.
   const inEscrow = Boolean(deployment.escrow) && owner.data?.toLowerCase() === deployment.escrow!.toLowerCase();
   const justCreated = Boolean(created && created.tokenId === tokenId);
+  // A re-check clears the previous error while it runs; keep showing the last answer instead of flickering back to "Checking".
+  const ownerMissing = Boolean(owner.error) || (owner.isFetching && owner.errorUpdatedAt > owner.dataUpdatedAt);
   // No hint until there is a token ID to check; without a wallet the mint button says why it is disabled.
   const ownershipHint = !idReady
     ? ""
-    : owner.isLoading
-      ? "Checking who owns this token…"
-      : owner.error
-        ? "This token does not exist yet. Mint one first."
+    : ownerMissing
+      ? "This token does not exist yet. Mint one first."
+      : owner.isLoading
+        ? "Checking who owns this token…"
         : inEscrow
           ? justCreated
             ? ""
