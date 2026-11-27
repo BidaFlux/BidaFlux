@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useAccount } from "wagmi";
 import { ChainChip, ChainChips } from "@/components/ChainChip";
 import BuyerPanel from "@/components/BuyerPanel";
+import VaultCard from "@/components/VaultCard";
 import CampaignActions from "@/components/CampaignActions";
 import Countdown from "@/components/Countdown";
 import IntentsTable from "@/components/IntentsTable";
@@ -143,6 +144,7 @@ export default function CampaignPage() {
             <>
               <CampaignActions campaign={c} now={now} />
               <MyIntents campaignId={c.id} />
+              <VaultCard />
               {!sold && <div className="card"><p className="small">This campaign is closed: the seller reclaimed the NFT.</p></div>}
             </>
           ) : (
