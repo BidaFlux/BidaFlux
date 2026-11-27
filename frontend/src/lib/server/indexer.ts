@@ -21,8 +21,11 @@ import { CALLBACK_TOPIC, pad, SYSTEM_CONTRACT } from "../reactiveTxs";
 const CONFIRMATIONS = 64n;
 /** How often the index follows the chains while someone is using the app. */
 const REFRESH_MS = 2_000;
-/** Stop following the chains after this long without a request. */
-const ACTIVE_MS = 60_000;
+/**
+ * Stop following the chains after this long without a request. Long enough to cover someone working through the Sell wizard
+ * (which reads no logs) and then opening Auctions, so a new auction is already in the index.
+ */
+const ACTIVE_MS = 10 * 60_000;
 /** A snapshot older than this gets a short wait for a fresh one before it is served. */
 const STALE_MS = 15_000;
 const STALE_WAIT_MS = 250;
