@@ -12,16 +12,15 @@ import { fmtToken } from "@/lib/format";
 import { publicClientFor } from "@/lib/logs";
 import { bidSteps, preflight } from "@/lib/bidSteps";
 import BidProgress from "./BidProgress";
-import Field from "./Field";
 import MyIntents from "./MyIntents";
 import TxButton from "./TxButton";
+import VaultCard from "./VaultCard";
 
 /** `processing` is how many other intents are awaiting the escrow decision; it only adds a warning, never disables a button. */
 export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign: Campaign; now: bigint; processing?: number }) {
   const { address } = useAccount();
   const qc = useQueryClient();
   const [chainId, setChainId] = useState<number>(CANONICAL_CHAIN.id);
-  const [amount, setAmount] = useState("1000");
   const vault = deployment.vault[chainId]!;
   const token = deployment.token[chainId]!;
   const refresh = () => qc.invalidateQueries();
@@ -48,28 +47,29 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
     query: { enabled: campaign.state === "Active", refetchInterval: 4_000 },
   });
 
-  let parsed = 0n;
-  try {
-    parsed = parseUnits(amount || "0", TOKEN_DECIMALS);
-  } catch {
-    /* invalid input leaves 0 and disables the buttons */
-  }
+  const priceNow = price.data ?? 0n;
+  const vaultNow = vaultBal.data ?? 0n;
+  const walletNow = walletBal.data ?? 0n;
+  // Exactly what the vault still needs to cover the current price. Nothing more is moved, so no change is left behind.
+  const need = priceNow > vaultNow ? priceNow - vaultNow : 0n;
+  const faucetAmount = need > walletNow ? need - walletNow : 0n;
+  const FAUCET_CAP = parseUnits("10000", TOKEN_DECIMALS);
   const enabledHere = Boolean(payout.data && payout.data[0] !== zeroAddress);
   const active = campaign.state === "Active";
-  const needsApproval = (allowance.data ?? 0n) < parsed;
+  const needsApproval = (allowance.data ?? 0n) < need;
   const steps = bidSteps({
-    amount: parsed,
-    price: price.data ?? 0n,
-    walletBal: walletBal.data ?? 0n,
-    vaultBal: vaultBal.data ?? 0n,
+    amount: need,
+    price: priceNow,
+    walletBal: walletNow,
+    vaultBal: vaultNow,
     allowance: allowance.data ?? 0n,
   });
   const check = preflight(
     {
-      amount: parsed,
-      price: price.data ?? 0n,
-      walletBal: walletBal.data ?? 0n,
-      vaultBal: vaultBal.data ?? 0n,
+      amount: need,
+      price: priceNow,
+      walletBal: walletNow,
+      vaultBal: vaultNow,
       allowance: allowance.data ?? 0n,
       active,
       secondsLeft: Number(campaign.expiry - now),
@@ -78,15 +78,15 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
   );
 
   const blocked = payout.isSuccess && !enabledHere;
-  const actionButton = (key: "faucet" | "approve" | "deposit" | "withdraw", label: string) => {
+  const actionButton = (key: "faucet" | "approve" | "deposit", label: string) => {
     switch (key) {
       case "faucet":
         return (
           <TxButton
             chainId={chainId}
             label={label}
-            disabled={blocked || parsed === 0n || parsed > parseUnits("10000", TOKEN_DECIMALS)}
-            request={() => ({ address: token, abi: tokenAbi, functionName: "faucet", args: [parsed], chainId })}
+            disabled={blocked || faucetAmount === 0n || faucetAmount > FAUCET_CAP}
+            request={() => ({ address: token, abi: tokenAbi, functionName: "faucet", args: [faucetAmount], chainId })}
             onDone={refresh}
           />
         );
@@ -95,8 +95,8 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
           <TxButton
             chainId={chainId}
             label={label}
-            disabled={blocked || parsed === 0n || !needsApproval}
-            request={() => ({ address: token, abi: tokenAbi, functionName: "approve", args: [vault, parsed], chainId })}
+            disabled={blocked || need === 0n || !needsApproval}
+            request={() => ({ address: token, abi: tokenAbi, functionName: "approve", args: [vault, need], chainId })}
             onDone={refresh}
           />
         );
@@ -105,34 +105,29 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
           <TxButton
             chainId={chainId}
             label={label}
-            disabled={blocked || parsed === 0n || needsApproval || Boolean(check.deposit)}
-            request={() => ({ address: vault, abi: vaultAbi, functionName: "deposit", args: [parsed], chainId })}
-            onDone={refresh}
-          />
-        );
-      case "withdraw":
-        return (
-          <TxButton
-            chainId={chainId}
-            label={label}
-            disabled={parsed === 0n || (vaultBal.data ?? 0n) < parsed}
-            request={() => ({ address: vault, abi: vaultAbi, functionName: "withdraw", args: [parsed], chainId })}
+            disabled={blocked || need === 0n || needsApproval || Boolean(check.deposit)}
+            request={async () => {
+              // Re-read at click time: the price may have stepped down since the page last refreshed, and depositing the
+              // old, higher figure would leave change in the vault.
+              const [p, v] = await Promise.all([
+                publicClientFor(CANONICAL_CHAIN.id).readContract({ address: deployment.escrow!, abi: escrowAbi, functionName: "currentPrice", args: [campaign.id] }),
+                publicClientFor(chainId).readContract({ address: vault, abi: vaultAbi, functionName: "balance", args: [address!] }),
+              ]);
+              if (p <= v) throw new Error("Your vault already covers the current price. Submit your intent.");
+              return { address: vault, abi: vaultAbi, functionName: "deposit", args: [p - v], chainId };
+            }}
             onDone={refresh}
           />
         );
     }
   };
-  const STEP_LABEL = { faucet: "Get test bUSD", approve: "Approve the vault", deposit: "Deposit into the vault" } as const;
+  const STEP_LABEL = {
+    faucet: `Get ${fmtToken(faucetAmount)} test bUSD`,
+    approve: `Approve ${fmtToken(need)} bUSD`,
+    deposit: `Deposit ${fmtToken(need)} bUSD`,
+  } as const;
   const current = steps.find((st) => st.status === "current")?.key;
   const primary = current === "faucet" || current === "approve" || current === "deposit" ? current : null;
-  const allButtons = (
-    <>
-      {actionButton("faucet", "1. Get test bUSD")}
-      {actionButton("approve", "2. Approve")}
-      {actionButton("deposit", "3. Deposit")}
-      {actionButton("withdraw", "Withdraw")}
-    </>
-  );
 
   return (
     <>
@@ -157,9 +152,12 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
           you bid from; the seller is paid on that chain only if you win.
         </p>
 
-        <Field label="Amount (bUSD)">
-          {(id) => <input id={id} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />}
-        </Field>
+        {active && (
+          <p className="small">
+            Your intent locks exactly the current price{priceNow > 0n ? `: ${fmtToken(priceNow)} bUSD` : ""}. Each step below moves
+            only what is still missing.
+          </p>
+        )}
 
         {address && active && (
           <div style={{ margin: "12px 0" }}>
@@ -174,22 +172,14 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
           </div>
         )}
 
-        {address && active ? (
-          <details>
-            <summary className="small">All actions</summary>
-            <div className="row" style={{ alignItems: "flex-start" }}>{allButtons}</div>
-          </details>
-        ) : (
-          <div className="row" style={{ alignItems: "flex-start" }}>{allButtons}</div>
-        )}
         {check.deposit && <p className="small err">{check.deposit}</p>}
       </div>
 
       <div className="card">
         <h2>Submit intent</h2>
         <p className="small">
-          Locks the current price from your vault balance. If you win you pay the price at the moment your intent was submitted and
-          the remainder is returned.
+          Locks the escrow's current price at the moment you click. You pay exactly that price if you win; if another bidder wins
+          first, the bUSD is refunded to your vault and can be withdrawn below.
         </p>
         {processing > 0 && (
           <div className="warnbox">
@@ -218,6 +208,7 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
       </div>
 
       <MyIntents campaignId={campaign.id} />
+      <VaultCard />
     </>
   );
 }
