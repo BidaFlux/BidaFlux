@@ -25,8 +25,23 @@ async function fetchImage(nft: Address, tokenId: bigint): Promise<string | null>
   return (typeof meta?.image === "string" && resolveUri(meta.image)) || null;
 }
 
-/** The NFT's own image when tokenURI gives one; otherwise a gradient from the token id, labelled "NFT #id". */
-export default function NftArt({ nft, tokenId, children, className = "" }: { nft: Address; tokenId: bigint; children?: ReactNode; className?: string }) {
+/**
+ * The NFT's own image when tokenURI gives one; otherwise a gradient from the token id, labelled "NFT #id" unless
+ * `showId` is false (the auctions list hides it: one NFT can be auctioned several times, so the number confused people).
+ */
+export default function NftArt({
+  nft,
+  tokenId,
+  children,
+  className = "",
+  showId = true,
+}: {
+  nft: Address;
+  tokenId: bigint;
+  children?: ReactNode;
+  className?: string;
+  showId?: boolean;
+}) {
   const { data: image } = useQuery({
     queryKey: ["nft-image", nft, tokenId.toString()],
     queryFn: () => fetchImage(nft, tokenId).catch(() => null),
@@ -40,7 +55,7 @@ export default function NftArt({ nft, tokenId, children, className = "" }: { nft
       role="img"
       aria-label={`NFT #${tokenId}`}
     >
-      {!image && <span className="art-label">NFT #{tokenId.toString()}</span>}
+      {!image && showId && <span className="art-label">NFT #{tokenId.toString()}</span>}
       {children}
     </div>
   );

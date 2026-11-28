@@ -76,7 +76,7 @@ export default function AuctionList() {
       </div>
 
       <div className="filters">
-        <input className="search" type="search" placeholder="Search NFT #, campaign ID or seller" aria-label="Search auctions" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="search" type="search" placeholder="Search campaign ID or seller" aria-label="Search auctions" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="row" role="group" aria-label="Filter by status">
           {FILTERS.map((f) => (
             <button key={f} className="pill" aria-pressed={f === filter} onClick={() => setFilter(f)}>
@@ -118,7 +118,7 @@ function AuctionCard({ row: { c, status, chains, pending, pendingAge }, now }: {
   const price = sold ? c.price : priceAt(c, now);
   return (
     <article className="card">
-      <NftArt nft={c.nft} tokenId={c.tokenId}>
+      <NftArt nft={c.nft} tokenId={c.tokenId} showId={false}>
         <StatusBadge status={status} />
       </NftArt>
       <Price value={price} />
