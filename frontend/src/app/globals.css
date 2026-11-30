@@ -188,7 +188,7 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .chain-mark.base { background: transparent; }
 .chain-mark.uni { background: var(--uni); }
 .chain-mark svg { width: 22px; height: 22px; }
-.chain-mark.base svg { width: 36px; height: 36px; }
+.chain-mark.base svg { width: 34px; height: 34px; }
 .fstatus { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 700; border: 1px solid; white-space: nowrap; }
 .fstatus.ready { color: var(--ok); border-color: #1f6f55; background: #0f2a2a; }
 .fstatus.ready .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
