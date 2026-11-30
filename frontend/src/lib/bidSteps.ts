@@ -1,4 +1,4 @@
-export type StepKey = "faucet" | "approve" | "deposit" | "submit";
+export type StepKey = "approve" | "deposit" | "submit";
 export type StepStatus = "done" | "current" | "todo";
 
 export interface BidInputs {
@@ -18,24 +18,22 @@ export interface Step {
 }
 
 /**
- * Where the buyer is in faucet -> approve -> deposit -> submit. Once the vault already holds at least the current
+ * Where the buyer is in approve -> deposit -> submit (test bUSD comes from the separate Faucet page). Once the vault already holds at least the current
  * price, the earlier steps no longer matter, so they count as done.
  */
 export function bidSteps(i: BidInputs): Step[] {
   const vaultReady = i.price > 0n && i.vaultBal >= i.price;
   const done: Record<StepKey, boolean> = {
-    faucet: vaultReady || (i.amount > 0n && i.walletBal >= i.amount),
     approve: vaultReady || (i.amount > 0n && i.allowance >= i.amount),
     deposit: vaultReady,
     submit: false,
   };
   const labels: Record<StepKey, string> = {
-    faucet: "Get bUSD",
     approve: "Approve",
     deposit: "Deposit",
     submit: "Submit intent",
   };
-  const order: StepKey[] = ["faucet", "approve", "deposit", "submit"];
+  const order: StepKey[] = ["approve", "deposit", "submit"];
   const firstOpen = order.find((k) => !done[k]) ?? "submit";
   return order.map((key) => ({
     key,
@@ -50,6 +48,8 @@ export interface PreflightInputs extends BidInputs {
 }
 
 export interface Preflight {
+  /** Set when wallet + vault together cannot cover the current price: no bid is possible until the buyer gets more bUSD. */
+  funds?: string;
   /** Why Deposit would fail right now, if it would. */
   deposit?: string;
   /** Why Submit intent would fail right now, if it would. */
@@ -61,8 +61,11 @@ export interface Preflight {
 /** Plain-language reasons a step would fail, so the UI can stop the click before the wallet shows a raw revert. */
 export function preflight(i: PreflightInputs, fmt: (v: bigint) => string): Preflight {
   const out: Preflight = {};
+  if (i.price > 0n && i.walletBal + i.vaultBal < i.price) {
+    out.funds = `Not enough bUSD to bid: you have ${fmt(i.walletBal + i.vaultBal)} (wallet ${fmt(i.walletBal)}, vault ${fmt(i.vaultBal)}) and the price is ${fmt(i.price)}.`;
+  }
   if (i.amount > 0n && i.walletBal < i.amount) {
-    out.deposit = `Your wallet has ${fmt(i.walletBal)} bUSD but you are depositing ${fmt(i.amount)}. Use "Get test bUSD" first.`;
+    out.deposit = `Your wallet has ${fmt(i.walletBal)} bUSD but needs ${fmt(i.amount)} to deposit.`;
   }
   if (i.price > 0n && i.vaultBal < i.price) {
     out.submit = `Your vault holds ${fmt(i.vaultBal)} bUSD but the current price is ${fmt(i.price)}. Deposit at least ${fmt(i.price - i.vaultBal)} more.`;

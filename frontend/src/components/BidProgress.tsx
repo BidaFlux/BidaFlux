@@ -1,6 +1,6 @@
 import type { Step } from "@/lib/bidSteps";
 
-/** Four-step tracker for the buyer flow. Purely presentational: the status of each step is computed by bidSteps. */
+/** Three-step tracker for the buyer flow. Purely presentational: the status of each step is computed by bidSteps. */
 export default function BidProgress({ steps }: { steps: Step[] }) {
   return (
     <ol className="steps" aria-label="Your progress">

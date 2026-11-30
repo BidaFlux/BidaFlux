@@ -2,12 +2,13 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { parseUnits, zeroAddress } from "viem";
+import { zeroAddress } from "viem";
+import Link from "next/link";
 import { useAccount, useReadContract } from "wagmi";
 import { escrowAbi, tokenAbi, vaultAbi } from "@/abi";
 import { buyerChains, CANONICAL_CHAIN } from "@/lib/chains";
 import type { Campaign } from "@/lib/campaign";
-import { deployment, TOKEN_DECIMALS } from "@/lib/config";
+import { deployment } from "@/lib/config";
 import { fmtToken } from "@/lib/format";
 import { publicClientFor } from "@/lib/logs";
 import { bidSteps, preflight } from "@/lib/bidSteps";
@@ -52,8 +53,6 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
   const walletNow = walletBal.data ?? 0n;
   // Exactly what the vault still needs to cover the current price. Nothing more is moved, so no change is left behind.
   const need = priceNow > vaultNow ? priceNow - vaultNow : 0n;
-  const faucetAmount = need > walletNow ? need - walletNow : 0n;
-  const FAUCET_CAP = parseUnits("10000", TOKEN_DECIMALS);
   const enabledHere = Boolean(payout.data && payout.data[0] !== zeroAddress);
   const active = campaign.state === "Active";
   const needsApproval = (allowance.data ?? 0n) < need;
@@ -77,19 +76,9 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
     fmtToken,
   );
 
-  const blocked = payout.isSuccess && !enabledHere;
-  const actionButton = (key: "faucet" | "approve" | "deposit", label: string) => {
+  const blocked = (payout.isSuccess && !enabledHere) || Boolean(check.funds);
+  const actionButton = (key: "approve" | "deposit", label: string) => {
     switch (key) {
-      case "faucet":
-        return (
-          <TxButton
-            chainId={chainId}
-            label={label}
-            disabled={blocked || faucetAmount === 0n || faucetAmount > FAUCET_CAP}
-            request={() => ({ address: token, abi: tokenAbi, functionName: "faucet", args: [faucetAmount], chainId })}
-            onDone={refresh}
-          />
-        );
       case "approve":
         return (
           <TxButton
@@ -122,12 +111,11 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
     }
   };
   const STEP_LABEL = {
-    faucet: `Get ${fmtToken(faucetAmount)} test bUSD`,
     approve: `Approve ${fmtToken(need)} bUSD`,
     deposit: `Deposit ${fmtToken(need)} bUSD`,
   } as const;
   const current = steps.find((st) => st.status === "current")?.key;
-  const primary = current === "faucet" || current === "approve" || current === "deposit" ? current : null;
+  const primary = current === "approve" || current === "deposit" ? current : null;
 
   return (
     <>
@@ -161,7 +149,12 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
 
         {address && active && (
           <div style={{ margin: "12px 0" }}>
-            {primary ? (
+            {check.funds ? (
+              <div className="warnbox">
+                {check.funds} Test bUSD can be claimed once every 24 hours on the <Link href="/faucet">Faucet</Link> page. The price
+                keeps falling, so you can also wait until it drops within your balance.
+              </div>
+            ) : primary ? (
               <>
                 <p className="small">Next step</p>
                 {actionButton(primary, STEP_LABEL[primary])}
