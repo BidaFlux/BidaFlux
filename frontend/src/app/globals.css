@@ -205,11 +205,4 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .faucet-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: 12px; background: linear-gradient(90deg, #2563eb, #3b82f6); }
 .faucet-btn.waiting:disabled { background: #252b4f; color: #b8c2e6; border: 1px solid #343c6e; }
 .faucet-next { text-align: center; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
-.how-it-works { list-style: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px 0; margin: 16px 0 12px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card-2); }
-.how-it-works li { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; padding: 0 12px; border-left: 1px solid var(--line); flex: 1; white-space: nowrap; }
-.how-it-works li.how-title { font-weight: 700; border-left: 0; padding-left: 0; flex: 0 0 auto; }
-.how-it-works .num { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--btn); color: #fff; font-size: 12px; font-weight: 700; }
-@media (max-width: 700px) { .how-it-works { flex-wrap: wrap; } .how-it-works li { border-left: 0; padding: 0; flex: 1 1 100%; justify-content: flex-start; white-space: normal; } }
-.faucet-note { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted); text-align: center; }
-.faucet-note .ico { color: var(--link); }
 @media (max-width: 480px) { .faucet-head { flex-wrap: wrap; } .faucet-head h2 { white-space: normal; } }

@@ -160,30 +160,12 @@ function FaucetCard({ chainId, name, address }: { chainId: number; name: string;
 export default function FaucetPanel() {
   const { address } = useAccount();
   return (
-    <>
-      <div className="faucet-grid">
-        {buyerChains
-          .filter((c) => deployment.token[c.id])
-          .map((c) => (
-            <FaucetCard key={c.id} chainId={c.id} name={c.name} address={address} />
-          ))}
-      </div>
-
-      <ol className="how-it-works" aria-label="How it works">
-        <li className="how-title">How it works</li>
-        <li><span className="num">1</span> Choose a network</li>
-        <li><span className="num">2</span> Claim test bUSD</li>
-        <li><span className="num">3</span> Use it to submit auction intents</li>
-      </ol>
-
-      <p className="faucet-note">
-        <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path d="M12 11v6M12 7.5v.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-        One claim per wallet, per chain, every {FAUCET_COOLDOWN_SEC / 3600} hours. Each chain has its own bUSD: claim on the chain you
-        will bid from. Test tokens have no monetary value.
-      </p>
-    </>
+    <div className="faucet-grid">
+      {buyerChains
+        .filter((c) => deployment.token[c.id])
+        .map((c) => (
+          <FaucetCard key={c.id} chainId={c.id} name={c.name} address={address} />
+        ))}
+    </div>
   );
 }
