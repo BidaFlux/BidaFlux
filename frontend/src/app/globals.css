@@ -174,8 +174,8 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .wizard-nav { margin-top: auto; padding-top: 16px; }
 
 /* faucet */
-.faucet { max-width: 820px; margin: 0 auto; }
-.faucet-hero { text-align: center; margin: 16px 0 24px; }
+.faucet { max-width: 820px; margin: 0 auto; min-height: calc(100vh - 118px); margin-bottom: -64px; display: flex; flex-direction: column; justify-content: center; }
+.faucet-hero { text-align: center; margin: 0 0 24px; }
 .faucet-hero .small { font-size: 15px; }
 .accent { background: linear-gradient(90deg, #60a5fa, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ico { width: 1em; height: 1em; flex: none; vertical-align: -0.125em; }
