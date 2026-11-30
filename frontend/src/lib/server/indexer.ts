@@ -82,7 +82,7 @@ function sources(): Source[] {
     const from = deployment.fromBlock[chainId];
     if (address.length && from !== undefined) out.push({ chainId, address, topics, from });
   };
-  add(baseSepolia.id, present([deployment.escrow, deployment.nft, deployment.vault[baseSepolia.id], deployment.token[baseSepolia.id]]));
+  add(baseSepolia.id, present([deployment.escrow, deployment.nft, deployment.itemTicket, deployment.vault[baseSepolia.id], deployment.token[baseSepolia.id]]));
   add(unichainSepolia.id, present([deployment.vault[unichainSepolia.id], deployment.token[unichainSepolia.id]]));
   const dests = present([deployment.escrow, ...Object.values(deployment.vault)]);
   if (dests.length) add(lasna.id, [SYSTEM_CONTRACT], [CALLBACK_TOPIC, null, dests.map(pad)]);

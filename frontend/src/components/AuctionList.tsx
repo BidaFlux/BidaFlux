@@ -11,6 +11,7 @@ import { priceAt } from "@/lib/price";
 import { auctionStatus, FILTERS, matchesFilter, pendingLabel, type AuctionStatus, type Filter } from "@/lib/status";
 import { useNow } from "@/lib/useNow";
 import AuctionsHero from "./AuctionsHero";
+import { ItemName } from "./ItemName";
 import ChainMark from "./ChainMark";
 import NftArt from "./NftArt";
 import { Empty, ErrorState, Loading } from "./States";
@@ -165,7 +166,7 @@ function AuctionCard({ row: { c, status, chains, pending, pendingAge }, now }: {
       </NftArt>
 
       <div className="auction-body">
-        <h3>Auction {shortAddr(c.id)}</h3>
+        <h3><ItemName nft={c.nft} tokenId={c.tokenId} fallback={`Auction ${shortAddr(c.id)}`} /></h3>
         <p className="seller">Merchant <span className="mono">{shortAddr(c.seller)}</span></p>
 
         <div className="price-pair">

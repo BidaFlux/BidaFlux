@@ -6,6 +6,8 @@ import { isAddress, parseEventLogs, parseUnits, type Address } from "viem";
 import { useAccount, useReadContract } from "wagmi";
 import { escrowAbi, nftAbi } from "@/abi";
 import { ChainChips } from "@/components/ChainChip";
+import ItemForm, { emptyDraft, type ItemDraft } from "@/components/ItemForm";
+import { ItemName } from "@/components/ItemName";
 import NftArt from "@/components/NftArt";
 import Field from "@/components/Field";
 import NotDeployed from "@/components/NotDeployed";
@@ -16,7 +18,7 @@ import TxLink from "@/components/TxLink";
 import { baseSepolia, buyerChains, CANONICAL_CHAIN } from "@/lib/chains";
 import { deployment, isDeployed, TOKEN_DECIMALS } from "@/lib/config";
 import { fmtDuration, fmtToken, shortAddr } from "@/lib/format";
-import { gradientFor } from "@/lib/nftArt";
+import { gradientFor, resolveUri } from "@/lib/nftArt";
 
 const STEPS = ["Item", "Price curve", "Payouts", "Approve and list"] as const;
 
@@ -31,7 +33,8 @@ const toUnits = (v: string) => {
 export default function Sell() {
   const { address } = useAccount();
   const [step, setStep] = useState(0);
-  const [nft, setNft] = useState<string>(deployment.nft ?? "");
+  const [nft, setNft] = useState<string>(deployment.itemTicket ?? deployment.nft ?? "");
+  const [draft, setDraft] = useState<ItemDraft>(emptyDraft);
   const [tokenId, setTokenId] = useState("");
   const [manualId, setManualId] = useState(false);
   const [duration, setDuration] = useState("300");
@@ -92,6 +95,9 @@ export default function Sell() {
   const previewCurve = priceOk ? { start: 0n, startPrice: start, reservePrice: reserve, decrement: dec, interval: BigInt(interval) } : undefined;
   // The mint button (and its "no wallet" notice) is for the demo NFT only, and hidden once the seller says they own an NFT.
   const mintShown = !manualId && Boolean(deployment.nft && nft.toLowerCase() === deployment.nft.toLowerCase());
+  // With ItemTicket deployed, the merchant describes the product and creates its ticket here instead of typing a token ID.
+  const itemMode = !manualId && Boolean(deployment.itemTicket && nft.toLowerCase() === deployment.itemTicket.toLowerCase());
+  const draftPhoto = draft.preview ?? (draft.image ? resolveUri(draft.image) : undefined);
   // Creating an auction moves the NFT into the escrow, so the escrow owning it means it is up for auction, not that something failed.
   const inEscrow = Boolean(deployment.escrow) && owner.data?.toLowerCase() === deployment.escrow!.toLowerCase();
   const justCreated = Boolean(created && created.tokenId === tokenId);
@@ -146,6 +152,19 @@ export default function Sell() {
           {step === 0 && (
             <div>
               <h2>Item details</h2>
+              {itemMode && (tokenId === "" ? (
+                <ItemForm draft={draft} setDraft={setDraft} onCreated={setTokenId} />
+              ) : (
+                <div className="strip strip-active">
+                  <b>Item ticket #{tokenId} created</b>
+                  <br />
+                  <span className="small">
+                    {draft.name ? `“${draft.name}” is ready to list. ` : ""}Continue to set the price.
+                  </span>
+                </div>
+              ))}
+              {!itemMode && (
+              <>
               <Field label="Item ticket contract">
                 {(id) => <input id={id} value={nft} onChange={(e) => setNft(e.target.value)} placeholder="0x…" />}
               </Field>
@@ -162,6 +181,14 @@ export default function Sell() {
                 <input type="checkbox" checked={manualId} onChange={(e) => setManualId(e.target.checked)} /> I already have an item ticket (ERC-721),
                 let me enter its ID
               </label>
+              </>
+              )}
+              {itemMode && (
+                <label className="small">
+                  <input type="checkbox" checked={manualId} onChange={(e) => setManualId(e.target.checked)} /> I already have an item
+                  ticket (ERC-721), let me enter its ID
+                </label>
+              )}
               {mintShown && (
                 <div className="mint-action">
                   <TxButton
@@ -301,7 +328,7 @@ export default function Sell() {
                   <h2 className="ok">Auction created</h2>
                   <table>
                     <tbody>
-                      <tr><th>Item ticket</th><td>#{created.tokenId}</td></tr>
+                      <tr><th>Item</th><td>{draft.name ? `${draft.name} (ticket #${created.tokenId})` : `Ticket #${created.tokenId}`}</td></tr>
                       <tr><th>Starts at</th><td>{fmtToken(created.start)} bUSD</td></tr>
                       <tr><th>Lowest price</th><td>{fmtToken(created.reserve)} bUSD (drops {fmtToken(created.decrement)} every {created.interval}s)</td></tr>
                       <tr><th>Runs for</th><td>{fmtDuration(Number(created.duration))}</td></tr>
@@ -332,11 +359,24 @@ export default function Sell() {
         <aside className="card" aria-label="Auction preview" style={{ margin: 0 }}>
           <h2>Auction preview</h2>
           {isAddress(nft) && tokenId !== "" ? (
-            <NftArt nft={nft} tokenId={BigInt(tokenId)} />
+            <>
+              <NftArt nft={nft} tokenId={BigInt(tokenId)} />
+              <p className="preview-name">
+                <ItemName nft={nft} tokenId={BigInt(tokenId)} fallback={draft.name || `Item #${tokenId}`} />
+              </p>
+            </>
           ) : (
-            <div className="art" style={{ background: gradientFor(0n) }}>
-              <span className="art-label">Item #?</span>
-            </div>
+            <>
+              <div
+                className="art"
+                role="img"
+                aria-label={draft.name || "Item photo"}
+                style={draftPhoto ? { backgroundImage: `url(${JSON.stringify(draftPhoto)})`, backgroundSize: "cover", backgroundPosition: "center" } : { background: gradientFor(0n) }}
+              >
+                {!draftPhoto && <span className="art-label">{itemMode ? "Your photo" : "Item #?"}</span>}
+              </div>
+              <p className="preview-name">{draft.name || "Product name"}</p>
+            </>
           )}
           <div style={{ marginTop: 10 }}>
             <Price value={start} />

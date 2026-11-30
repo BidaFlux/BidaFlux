@@ -275,3 +275,11 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
   .auctions-hero-art { display: none; }
   .sort-select { margin-left: 0; }
 }
+
+.item-desc { margin: 4px 0 6px; color: #c9d3f5; max-width: 720px; white-space: pre-line; }
+.item-form textarea { width: 100%; padding: 10px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; resize: vertical; }
+.item-form .counter { text-align: right; margin: 2px 0 0; }
+.field-label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
+.photo-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; text-decoration: underline; }
+.preview-name { margin: 8px 0 0; font-weight: 700; font-size: 17px; }

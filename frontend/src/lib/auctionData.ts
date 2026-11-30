@@ -55,6 +55,12 @@ function auctionQueries(): Record<string, LogQuery> {
     q.nftMints = { chainId: CANONICAL_CHAIN.id, address: nft, abi: nftAbi, eventName: "Transfer", args: { from: zeroAddress } };
     q.nftApprovals = { chainId: CANONICAL_CHAIN.id, address: nft, abi: nftAbi, eventName: "Approval" };
   }
+  const item = deployment.itemTicket;
+  if (item) {
+    // ItemTicket emits the same ERC-721 Transfer and Approval events, so nftAbi decodes them.
+    q.itemMints = { chainId: CANONICAL_CHAIN.id, address: item, abi: nftAbi, eventName: "Transfer", args: { from: zeroAddress } };
+    q.itemApprovals = { chainId: CANONICAL_CHAIN.id, address: item, abi: nftAbi, eventName: "Approval" };
+  }
   for (const chainId of vaultChains()) {
     const v = { chainId, address: deployment.vault[chainId]!, abi: vaultAbi };
     for (const eventName of ["IntentSubmitted", "SellerPaid", "IntentUnlocked", "Deposited", "Withdrawn"]) q[`${eventName}:${chainId}`] = { ...v, eventName };
@@ -96,8 +102,8 @@ function assemble(logs: Logs, readCampaigns: Campaign[]): AuctionData {
   const feed: FeedEvent[] = [
     ...get("created").map((l): FeedEvent => ({ ...base(l), kind: "created", campaignId: l.args.campaignId, tokenId: l.args.tokenId, account: l.args.seller, ts: l.args.start })),
     ...get("reclaimed").map((l): FeedEvent => ({ ...base(l), kind: "reclaimed", campaignId: l.args.campaignId })),
-    ...get("nftMints").map((l): FeedEvent => ({ ...base(l), kind: "minted", tokenId: l.args.tokenId, account: l.args.to })),
-    ...get("nftApprovals").map((l): FeedEvent => ({ ...base(l), kind: "nftApproved", tokenId: l.args.tokenId, account: l.args.owner, spender: l.args.approved })),
+    ...[...get("nftMints"), ...get("itemMints")].map((l): FeedEvent => ({ ...base(l), kind: "minted", tokenId: l.args.tokenId, account: l.args.to })),
+    ...[...get("nftApprovals"), ...get("itemApprovals")].map((l): FeedEvent => ({ ...base(l), kind: "nftApproved", tokenId: l.args.tokenId, account: l.args.owner, spender: l.args.approved })),
     ...perChain.flatMap((c) => [
       ...c.faucet.map((l): FeedEvent => ({ ...base(l), kind: "faucet", account: l.args.to, amount: l.args.value })),
       ...c.approvals.map((l): FeedEvent => ({ ...base(l), kind: "tokenApproved", account: l.args.owner, spender: l.args.spender, amount: l.args.value })),

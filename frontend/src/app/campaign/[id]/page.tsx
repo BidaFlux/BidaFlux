@@ -10,6 +10,7 @@ import VaultCard from "@/components/VaultCard";
 import CampaignActions from "@/components/CampaignActions";
 import Countdown from "@/components/Countdown";
 import IntentsTable from "@/components/IntentsTable";
+import { ItemDescription, ItemName } from "@/components/ItemName";
 import MyIntents from "@/components/MyIntents";
 import NftArt from "@/components/NftArt";
 import NotDeployed from "@/components/NotDeployed";
@@ -59,12 +60,13 @@ export default function CampaignPage() {
   return (
     <>
       <p className="crumbs">
-        <Link href="/">← Auctions</Link> / Item #{c.tokenId.toString()}
+        <Link href="/">← Auctions</Link> / <ItemName nft={c.nft} tokenId={c.tokenId} fallback={`Item #${c.tokenId}`} />
       </p>
       <div className="row between">
-        <h1>Item #{c.tokenId.toString()}</h1>
+        <h1><ItemName nft={c.nft} tokenId={c.tokenId} fallback={`Item #${c.tokenId}`} /></h1>
         <StatusBadge status={status} />
       </div>
+      <ItemDescription nft={c.nft} tokenId={c.tokenId} className="item-desc" />
       <p className="small mono">{c.id}</p>
       {shared.error && <div className="warnbox">Intent activity could not be loaded, so Processing cannot be shown. {(shared.error as Error).message}</div>}
 
