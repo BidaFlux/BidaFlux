@@ -19,19 +19,25 @@ const Clock = () => (
     <path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
-const Drop = () => (
-  <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 3c3.5 4.4 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.6 6-11z" fill="currentColor" />
-  </svg>
-);
 
-/** Plain network marks (not brand logos): a bar for Base, a four-point spark for Unichain. */
+/** Network marks: Base's logo (blue disc with a bar cut in from the left) and a four-point spark for Unichain. */
 function ChainMark({ chainId }: { chainId: number }) {
-  const uni = chainId === 1301;
+  if (chainId === 1301)
+    return (
+      <span className="chain-mark uni" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3c.8 4.6 4.4 8.2 9 9-4.6.8-8.2 4.4-9 9-.8-4.6-4.4-8.2-9-9 4.6-.8 8.2-4.4 9-9z" fill="#fff" />
+        </svg>
+      </span>
+    );
   return (
-    <span className={`chain-mark ${uni ? "uni" : "base"}`} aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        {uni ? <path d="M12 3c.8 4.6 4.4 8.2 9 9-4.6.8-8.2 4.4-9 9-.8-4.6-4.4-8.2-9-9 4.6-.8 8.2-4.4 9-9z" fill="#fff" /> : <rect x="5" y="10.5" width="14" height="3" rx="1.5" fill="#fff" />}
+    <span className="chain-mark base" aria-hidden="true">
+      <svg viewBox="0 0 111 111">
+        <circle cx="55" cy="55" r="55" fill="#fff" />
+        <path
+          d="M54.921 110.034C85.359 110.034 110.034 85.402 110.034 55.017C110.034 24.6319 85.359 0 54.921 0C26.0432 0 2.35281 22.1714 0 50.3923H72.8467V59.6416H3.9565e-07C2.35281 87.8625 26.0432 110.034 54.921 110.034Z"
+          fill="#0052FF"
+        />
       </svg>
     </span>
   );
@@ -134,9 +140,7 @@ function FaucetCard({ chainId, name, address }: { chainId: number; name: string;
               <Clock /> Available in {fmtWait(w.secondsLeft)}
             </>
           ) : (
-            <>
-              <Drop /> Claim {Number(fmtToken(FAUCET_AMOUNT)).toLocaleString()} bUSD
-            </>
+            <>Claim {Number(fmtToken(FAUCET_AMOUNT)).toLocaleString()} bUSD</>
           )
         }
         hint={`Mints ${fmtToken(FAUCET_AMOUNT)} test bUSD to your wallet on ${name}. Once every 24 hours.`}

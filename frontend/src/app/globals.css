@@ -175,10 +175,8 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 
 /* faucet */
 .faucet { max-width: 820px; margin: 0 auto; }
-.faucet-hero { text-align: center; margin: 8px 0 24px; }
+.faucet-hero { text-align: center; margin: 16px 0 24px; }
 .faucet-hero .small { font-size: 15px; }
-.faucet-logo { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; margin-bottom: 12px; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 30px #3b82f655; }
-.faucet-logo svg { width: 30px; height: 30px; }
 .accent { background: linear-gradient(90deg, #60a5fa, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ico { width: 1em; height: 1em; flex: none; vertical-align: -0.125em; }
 .faucet-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
@@ -187,9 +185,10 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .faucet-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .faucet-head h2 { margin: 0; font-size: 19px; flex: 1; white-space: nowrap; }
 .chain-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none; }
-.chain-mark.base { background: var(--base); }
+.chain-mark.base { background: transparent; }
 .chain-mark.uni { background: var(--uni); }
 .chain-mark svg { width: 22px; height: 22px; }
+.chain-mark.base svg { width: 36px; height: 36px; }
 .fstatus { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 700; border: 1px solid; white-space: nowrap; }
 .fstatus.ready { color: var(--ok); border-color: #1f6f55; background: #0f2a2a; }
 .fstatus.ready .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
