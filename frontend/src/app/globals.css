@@ -43,6 +43,7 @@ p { margin: 0 0 12px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--text); }
 .brand:hover { text-decoration: none; }
 .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, var(--blue), var(--violet)); }
+.brand-logo { width: 42px; height: 42px; display: block; margin: -4px 0; }
 .tabs { display: flex; gap: 4px; }
 .tabs a { padding: 8px 14px; color: var(--muted); font-weight: 500; border-bottom: 2px solid transparent; }
 .tabs a:hover { color: var(--text); text-decoration: none; }

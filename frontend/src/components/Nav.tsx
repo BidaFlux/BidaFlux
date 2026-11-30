@@ -17,7 +17,7 @@ export default function Nav() {
   return (
     <header className="nav">
       <Link href="/" className="brand">
-        <span className="brand-mark" aria-hidden="true" />
+        <img className="brand-logo" src="/logo.png" alt="" width={42} height={42} />
         BidaFlux
       </Link>
       <nav className="tabs" aria-label="Main">
