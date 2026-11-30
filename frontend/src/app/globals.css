@@ -171,3 +171,45 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .detail.stretch { align-items: stretch; }
 .wizard-card { display: flex; flex-direction: column; }
 .wizard-nav { margin-top: auto; padding-top: 16px; }
+
+/* faucet */
+.faucet { max-width: 820px; margin: 0 auto; }
+.faucet-hero { text-align: center; margin: 8px 0 24px; }
+.faucet-hero .small { font-size: 15px; }
+.faucet-logo { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; margin-bottom: 12px; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 30px #3b82f655; }
+.faucet-logo svg { width: 30px; height: 30px; }
+.accent { background: linear-gradient(90deg, #60a5fa, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ico { width: 1em; height: 1em; flex: none; vertical-align: -0.125em; }
+.faucet-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.faucet-card { border-radius: 16px; padding: 18px; border: 1px solid #2b4aa0; background: linear-gradient(180deg, #102047, #0b1533); display: flex; flex-direction: column; }
+.faucet-card.uni { border-color: #6b3fb8; background: linear-gradient(180deg, #1c1847, #120f33); }
+.faucet-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.faucet-head h2 { margin: 0; font-size: 19px; flex: 1; white-space: nowrap; }
+.chain-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.chain-mark.base { background: var(--base); }
+.chain-mark.uni { background: var(--uni); }
+.chain-mark svg { width: 22px; height: 22px; }
+.fstatus { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 700; border: 1px solid; white-space: nowrap; }
+.fstatus.ready { color: var(--ok); border-color: #1f6f55; background: #0f2a2a; }
+.fstatus.ready .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.fstatus.cool { color: #c4b5fd; border-color: #6b3fb8; background: #2a1d55; }
+.fstatus.idle { color: var(--muted); border-color: var(--line); background: var(--card-2); }
+.faucet-label { font-size: 13px; color: var(--muted); }
+.faucet-amount { font-size: 26px; font-weight: 800; margin: 2px 0 6px; }
+.faucet-meta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.faucet-meta strong { color: var(--text); }
+.cooldown-bar { height: 6px; border-radius: 999px; background: #2a2f5a; overflow: hidden; margin: 0 0 12px; }
+.cooldown-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--violet), var(--uni)); }
+.faucet-card .tx { margin: auto 0 0; align-items: stretch; width: 100%; }
+.faucet-card .tx-btn { display: flex; width: 100%; }
+.faucet-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: 12px; background: linear-gradient(90deg, #2563eb, #3b82f6); }
+.faucet-btn.waiting:disabled { background: #252b4f; color: #b8c2e6; border: 1px solid #343c6e; }
+.faucet-next { text-align: center; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.how-it-works { list-style: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px 0; margin: 16px 0 12px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card-2); }
+.how-it-works li { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; padding: 0 12px; border-left: 1px solid var(--line); flex: 1; white-space: nowrap; }
+.how-it-works li.how-title { font-weight: 700; border-left: 0; padding-left: 0; flex: 0 0 auto; }
+.how-it-works .num { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--btn); color: #fff; font-size: 12px; font-weight: 700; }
+@media (max-width: 700px) { .how-it-works { flex-wrap: wrap; } .how-it-works li { border-left: 0; padding: 0; flex: 1 1 100%; justify-content: flex-start; white-space: normal; } }
+.faucet-note { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted); text-align: center; }
+.faucet-note .ico { color: var(--link); }
+@media (max-width: 480px) { .faucet-head { flex-wrap: wrap; } .faucet-head h2 { white-space: normal; } }
