@@ -234,18 +234,18 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .seg-pill[aria-pressed="true"] { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--blue), var(--violet)); }
 .sort-select { width: auto; margin-left: auto; border-radius: 12px; font-size: 13px; padding: 9px 12px; }
 
-.auction-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+.auction-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
 .auction-card { display: flex; flex-direction: column; border-radius: 16px; border: 1px solid #2b3a7a; background: linear-gradient(180deg, #111b42, #0b1230); overflow: hidden; transition: border-color .15s, transform .15s; }
 .auction-card:hover { border-color: #5b6fd0; transform: translateY(-2px); }
-.auction-card .auction-art { height: 170px; margin: 10px 10px 0; border-radius: 12px; align-items: flex-start; }
+.auction-card .auction-art { height: 110px; margin: 10px 10px 0; border-radius: 12px; align-items: flex-start; }
 .art-tags { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; width: 100%; }
 .art .art-tags .badge { position: static; }
-.art-chains { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.art-chains { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .chain-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #0b1226d9; border: 1px solid #ffffff22; white-space: nowrap; }
-.auction-body { display: flex; flex-direction: column; flex: 1; padding: 12px 14px 14px; }
+.auction-body { display: flex; flex-direction: column; flex: 1; padding: 10px 14px 12px; }
 .auction-body h3 { margin: 0; font-size: 17px; }
-.seller { margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
-.price-pair { display: grid; grid-template-columns: 1fr 1fr; padding: 10px 0; border-top: 1px solid var(--line); }
+.seller { margin: 1px 0 6px; font-size: 13px; color: var(--muted); }
+.price-pair { display: grid; grid-template-columns: 1fr 1fr; padding: 7px 0; border-top: 1px solid var(--line); }
 .price-pair div + div { padding-left: 12px; border-left: 1px solid var(--line); }
 .price-pair b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
 .price-pair span { font-size: 12px; color: var(--muted); }
@@ -253,11 +253,11 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .time-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue), var(--violet)); }
 .s-sold .time-bar i { background: var(--sold); }
 .s-expired .time-bar i { background: #4a5584; }
-.time-line { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 8px 0 10px; font-size: 13px; color: var(--muted); }
+.time-line { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 6px 0 8px; font-size: 13px; color: var(--muted); }
 .time-line b { color: var(--text); }
 .now-price { color: var(--link); }
-.winner-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; background: #0a1128; margin-bottom: 12px; }
-.winner-ico { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: #1c2652; color: var(--muted); }
+.winner-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: #0a1128; margin-bottom: 10px; }
+.winner-ico { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; background: #1c2652; color: var(--muted); }
 .winner-ico svg { width: 17px; height: 17px; }
 .s-active .winner-ico { color: var(--ok); }
 .s-processing .winner-ico { color: var(--warn); }
@@ -266,7 +266,7 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .winner-row.won b { color: var(--sold); }
 .s-active .winner-row b { color: var(--ok); }
 .winner-row span { font-size: 12px; color: var(--muted); }
-.card-cta { margin-top: auto; display: block; text-align: center; padding: 11px; border-radius: 12px; font-weight: 700; color: #fff; background: linear-gradient(90deg, var(--btn), var(--violet)); text-decoration: none; }
+.card-cta { margin-top: auto; display: block; text-align: center; padding: 9px; border-radius: 12px; font-weight: 700; color: #fff; background: linear-gradient(90deg, var(--btn), var(--violet)); text-decoration: none; }
 .card-cta:hover { filter: brightness(1.1); text-decoration: none; }
 .card-cta.muted { background: #222c58; color: #d4dcff; }
 
