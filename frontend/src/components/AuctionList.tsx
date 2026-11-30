@@ -5,15 +5,14 @@ import { useMemo, useState } from "react";
 import { useAuctionData } from "@/lib/auctionData";
 import type { Campaign } from "@/lib/campaign";
 import { buyerChains, chainById } from "@/lib/chains";
-import { fmtToken, shortAddr } from "@/lib/format";
+import { fmtDuration, fmtToken, shortAddr } from "@/lib/format";
 import { oldestPendingAge, pendingOf } from "@/lib/intents";
 import { priceAt } from "@/lib/price";
 import { auctionStatus, FILTERS, matchesFilter, pendingLabel, type AuctionStatus, type Filter } from "@/lib/status";
 import { useNow } from "@/lib/useNow";
-import { ChainChips } from "./ChainChip";
-import Countdown from "./Countdown";
+import AuctionsHero from "./AuctionsHero";
+import ChainMark from "./ChainMark";
 import NftArt from "./NftArt";
-import Price from "./Price";
 import { Empty, ErrorState, Loading } from "./States";
 import StatusBadge from "./StatusBadge";
 
@@ -25,12 +24,14 @@ interface Row {
   pendingAge?: number;
 }
 
+const STATUS_FILTERS = FILTERS.filter((f) => f !== "All");
+
 export default function AuctionList() {
   const { data, isLoading, error, refetch } = useAuctionData();
   const now = useNow();
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");
-  const [network, setNetwork] = useState("all");
+  const [network, setNetwork] = useState<number | "all">("all");
   const [sort, setSort] = useState<"new" | "expiry">("new");
 
   const rows = useMemo<Row[]>(() => {
@@ -44,57 +45,68 @@ export default function AuctionList() {
     });
   }, [data, now]);
 
-  if (isLoading) return <Loading label="Loading auctions from Base Sepolia…" />;
-  if (error) return <ErrorState title="Could not load auctions" message={(error as Error).message} onRetry={() => refetch()} />;
-  if (!data) return null;
+  const live = data ? rows.filter((r) => r.status === "active" || r.status === "processing").length : undefined;
 
-  const count = (s: AuctionStatus) => rows.filter((r) => r.status === s).length;
-  const volume = rows.filter((r) => r.status === "sold").reduce((sum, r) => sum + r.c.price, 0n);
+  if (isLoading)
+    return (
+      <>
+        <AuctionsHero />
+        <Loading label="Loading auctions from Base Sepolia…" />
+      </>
+    );
+  if (error)
+    return (
+      <>
+        <AuctionsHero />
+        <ErrorState title="Could not load auctions" message={(error as Error).message} onRetry={() => refetch()} />
+      </>
+    );
+  if (!data) return <AuctionsHero />;
 
   const q = query.trim().toLowerCase();
   const shown = rows
     .filter((r) => matchesFilter(r.status, filter))
-    .filter((r) => network === "all" || r.chains.includes(Number(network)))
-    .filter((r) => !q || [`nft #${r.c.tokenId}`, r.c.tokenId.toString(), r.c.id, r.c.seller].some((s) => s.toLowerCase().includes(q)))
+    .filter((r) => network === "all" || r.chains.includes(network))
+    .filter((r) => !q || [r.c.id, r.c.seller].some((s) => s.toLowerCase().includes(q)))
     .sort(sort === "new" ? () => 0 : (a, b) => Number(a.c.expiry - b.c.expiry));
 
   return (
     <>
-      <div className="stats">
-        <div className="card stat">
-          <b>{count("active")}</b>
-          <span>Active auctions</span>
-        </div>
-        <div className="card stat">
-          <b>{fmtToken(volume)} bUSD</b>
-          <span>Settled volume</span>
-        </div>
-        <div className="card stat">
-          <b>{buyerChains.length}</b>
-          <span>Networks</span>
-        </div>
-      </div>
+      <AuctionsHero live={live} />
 
-      <div className="filters">
-        <input className="search" type="search" placeholder="Search campaign ID or seller" aria-label="Search auctions" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <div className="row" role="group" aria-label="Filter by status">
-          {FILTERS.map((f) => (
-            <button key={f} className="pill" aria-pressed={f === filter} onClick={() => setFilter(f)}>
+      <div className="auction-filters">
+        <label className="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M20 20l-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <input type="search" placeholder="Search by campaign ID or seller" aria-label="Search auctions" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <div className="seg" role="group" aria-label="Filter auctions">
+          <button
+            className="seg-pill"
+            aria-pressed={filter === "All" && network === "all"}
+            onClick={() => {
+              setFilter("All");
+              setNetwork("all");
+            }}
+          >
+            All
+          </button>
+          {buyerChains.map((c) => (
+            <button key={c.id} className="seg-pill" aria-pressed={network === c.id} onClick={() => setNetwork(network === c.id ? "all" : c.id)}>
+              {c.name}
+            </button>
+          ))}
+          {STATUS_FILTERS.map((f) => (
+            <button key={f} className="seg-pill" aria-pressed={filter === f} onClick={() => setFilter(filter === f ? "All" : f)}>
               {f}
             </button>
           ))}
         </div>
-        <select aria-label="Network" value={network} onChange={(e) => setNetwork(e.target.value)}>
-          <option value="all">All networks</option>
-          {buyerChains.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as "new" | "expiry")}>
+        <select className="sort-select" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as "new" | "expiry")}>
           <option value="new">Newest first</option>
-          <option value="expiry">Expiry time</option>
+          <option value="expiry">Ending soonest</option>
         </select>
       </div>
 
@@ -107,51 +119,114 @@ export default function AuctionList() {
       ) : !shown.length ? (
         <Empty title="No auctions match these filters" />
       ) : (
-        <div className="cards">{shown.map((r) => <AuctionCard key={r.c.id} row={r} now={now} />)}</div>
+        <div className="auction-grid">{shown.map((r) => <AuctionCard key={r.c.id} row={r} now={now} />)}</div>
       )}
     </>
   );
 }
 
+const Clock = () => (
+  <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+    <path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const Trophy = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 4h10v4a5 5 0 0 1-10 0V4z" fill="currentColor" />
+    <path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M12 13v4M8 20h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const fmtDate = (ts: bigint) => new Date(Number(ts) * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
 function AuctionCard({ row: { c, status, chains, pending, pendingAge }, now }: { row: Row; now: bigint }) {
-  const sold = status === "sold";
-  const price = sold ? c.price : priceAt(c, now);
+  const open = status === "active" || status === "processing";
+  const span = Number(c.expiry - c.start);
+  const elapsed = open && span > 0 ? Math.min(1, Math.max(0, Number(now - c.start) / span)) : 1;
+  const winnerChain = chainById(Number(c.winnerChainId))?.name ?? `chain ${c.winnerChainId}`;
+
   return (
-    <article className="card">
-      <NftArt nft={c.nft} tokenId={c.tokenId} showId={false}>
-        <StatusBadge status={status} />
+    <article className={`auction-card s-${status}`}>
+      <NftArt nft={c.nft} tokenId={c.tokenId} showId={false} className="auction-art">
+        <div className="art-tags">
+          <StatusBadge status={status} />
+          <span className="art-chains">
+            {chains.map((id) => (
+              <span key={id} className="chain-tag">
+                <ChainMark chainId={id} small />
+                {chainById(id)?.name ?? `Chain ${id}`}
+              </span>
+            ))}
+          </span>
+        </div>
       </NftArt>
-      <Price value={price} />
-      <div className="small">
-        {sold ? "Final price" : `Reserve ${fmtToken(c.reservePrice)} bUSD`}
-        {(status === "active" || status === "processing") && (
-          <>
-            {" "}· <Countdown expiry={c.expiry} />
-          </>
-        )}
-        {c.state === "Reclaimed" && " · NFT reclaimed by seller"}
-        {status === "expired" && c.state !== "Reclaimed" && " · ended unsold"}
-      </div>
-      {sold && (
-        <div className="strip strip-sold">
-          <b>Sold to {shortAddr(c.winner)}</b>
-          <br />
-          <span className="small">on {chainById(Number(c.winnerChainId))?.name ?? `chain ${c.winnerChainId}`}</span>
+
+      <div className="auction-body">
+        <h3>Auction {shortAddr(c.id)}</h3>
+        <p className="seller">by <span className="mono">{shortAddr(c.seller)}</span></p>
+
+        <div className="price-pair">
+          <div>
+            <b>{fmtToken(c.startPrice)} bUSD</b>
+            <span>Starting price</span>
+          </div>
+          <div>
+            <b>{fmtToken(c.reservePrice)} bUSD</b>
+            <span>Reserve price</span>
+          </div>
         </div>
-      )}
-      {status === "processing" && (
-        <div className="strip strip-processing">
-          <b>
-            {pending} intent{pending > 1 ? "s" : ""} processing
-          </b>
-          <br />
-          <span className="small">{pendingLabel(pendingAge ?? 0)}</span>
+
+        <div className="time-bar" aria-hidden="true">
+          <i style={{ width: `${elapsed * 100}%` }} />
         </div>
-      )}
-      <div className="row between">
-        <ChainChips chainIds={chains} />
-        <Link className="btn ghost" href={`/campaign/${c.id}`}>
-          View details
+        <p className="time-line">
+          <Clock />
+          {open ? (
+            <>
+              Ends in <b>{fmtDuration(Math.max(0, Number(c.expiry - now)))}</b>
+              <span className="now-price">· Now {fmtToken(priceAt(c, now))} bUSD</span>
+            </>
+          ) : status === "sold" ? (
+            <>Sold</>
+          ) : (
+            <>Ended on {fmtDate(c.expiry)}</>
+          )}
+        </p>
+
+        <div className={`winner-row${status === "sold" ? " won" : ""}`}>
+          <span className="winner-ico">
+            <Trophy />
+          </span>
+          <div>
+            {status === "sold" ? (
+              <>
+                <b>Winner: <span className="mono">{shortAddr(c.winner)}</span></b>
+                <span>Won at {fmtToken(c.price)} bUSD on {winnerChain}</span>
+              </>
+            ) : status === "processing" ? (
+              <>
+                <b>{pending} intent{pending > 1 ? "s" : ""} processing</b>
+                <span>{pendingLabel(pendingAge ?? 0)}</span>
+              </>
+            ) : status === "active" ? (
+              <>
+                <b>No winner yet</b>
+                <span>Auction in progress…</span>
+              </>
+            ) : (
+              <>
+                <b>No winner</b>
+                <span>{c.state === "Reclaimed" ? "NFT reclaimed by seller" : "Ended unsold"}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        <Link className={`card-cta${open ? "" : " muted"}`} href={`/campaign/${c.id}`}>
+          {open ? "View auction" : "View details"} →
         </Link>
       </div>
     </article>

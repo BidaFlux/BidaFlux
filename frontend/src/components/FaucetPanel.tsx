@@ -11,6 +11,7 @@ import { claimWindow, FAUCET_AMOUNT, FAUCET_COOLDOWN_SEC, fmtWait } from "@/lib/
 import { fmtToken } from "@/lib/format";
 import { publicClientFor } from "@/lib/logs";
 import { useNow } from "@/lib/useNow";
+import ChainMark from "./ChainMark";
 import TxButton from "./TxButton";
 
 const Clock = () => (
@@ -19,25 +20,6 @@ const Clock = () => (
     <path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
-
-/** Network marks: Base's current logo (a blue square) and a four-point spark for Unichain. */
-function ChainMark({ chainId }: { chainId: number }) {
-  if (chainId === 1301)
-    return (
-      <span className="chain-mark uni" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M12 3c.8 4.6 4.4 8.2 9 9-4.6.8-8.2 4.4-9 9-.8-4.6-4.4-8.2-9-9 4.6-.8 8.2-4.4 9-9z" fill="#fff" />
-        </svg>
-      </span>
-    );
-  return (
-    <span className="chain-mark base" aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <rect x="0" y="0" width="24" height="24" rx="4" fill="#0000FF" />
-      </svg>
-    </span>
-  );
-}
 
 const dateTime = (sec: number) => {
   const d = new Date(sec * 1000);
