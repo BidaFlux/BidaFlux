@@ -80,7 +80,7 @@ export default function AuctionList() {
             <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
             <path d="M20 20l-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
-          <input type="search" placeholder="Search by campaign ID or seller" aria-label="Search auctions" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" placeholder="Search by auction ID or merchant" aria-label="Search auctions" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <div className="seg" role="group" aria-label="Filter auctions">
           <button
@@ -166,7 +166,7 @@ function AuctionCard({ row: { c, status, chains, pending, pendingAge }, now }: {
 
       <div className="auction-body">
         <h3>Auction {shortAddr(c.id)}</h3>
-        <p className="seller">by <span className="mono">{shortAddr(c.seller)}</span></p>
+        <p className="seller">Merchant <span className="mono">{shortAddr(c.seller)}</span></p>
 
         <div className="price-pair">
           <div>
@@ -219,7 +219,7 @@ function AuctionCard({ row: { c, status, chains, pending, pendingAge }, now }: {
             ) : (
               <>
                 <b>No winner</b>
-                <span>{c.state === "Reclaimed" ? "NFT reclaimed by seller" : "Ended unsold"}</span>
+                <span>{c.state === "Reclaimed" ? "Item reclaimed by merchant" : "Ended unsold"}</span>
               </>
             )}
           </div>

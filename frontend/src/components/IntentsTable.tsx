@@ -9,7 +9,7 @@ function outcome(i: Intent, now: bigint) {
   if (!i.decision) {
     return <span className="warn-text">Processing · {pendingLabel(Number(now - i.intentTs))}</span>;
   }
-  const vault = i.vault ? (i.vault.kind === "paid" ? " · seller paid" : " · unlocked") : " · vault update pending";
+  const vault = i.vault ? (i.vault.kind === "paid" ? " · merchant paid" : " · unlocked") : " · vault update pending";
   return i.decision.kind === "settled" ? (
     <span className="badge badge-sold">Won</span>
   ) : (

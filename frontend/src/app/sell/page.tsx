@@ -18,7 +18,7 @@ import { deployment, isDeployed, TOKEN_DECIMALS } from "@/lib/config";
 import { fmtDuration, fmtToken, shortAddr } from "@/lib/format";
 import { gradientFor } from "@/lib/nftArt";
 
-const STEPS = ["NFT", "Price curve", "Payouts", "Approve and create"] as const;
+const STEPS = ["Item", "Price curve", "Payouts", "Approve and list"] as const;
 
 const toUnits = (v: string) => {
   try {
@@ -101,19 +101,19 @@ export default function Sell() {
   const ownershipHint = !idReady
     ? ""
     : ownerMissing
-      ? "This token does not exist yet. Mint one first."
+      ? "This item ticket does not exist yet. Create one first."
       : owner.isLoading
-        ? "Checking who owns this token…"
+        ? "Checking who owns this item ticket…"
         : inEscrow
           ? justCreated
             ? ""
-            : "This NFT is already up for auction: the escrow holds it until it sells or its seller reclaims it."
+            : "This item is already up for auction: the escrow holds it until it sells or its merchant reclaims it."
           : !address
             ? mintShown
               ? ""
-              : "Connect your wallet to check that you own this token."
+              : "Connect your wallet to check that you own this item ticket."
             : !ownsToken
-              ? "The connected wallet does not own this token."
+              ? "The connected wallet does not own this item ticket."
               : "";
 
   const ctaHint = !ready && ownershipHint ? ownershipHint : "";
@@ -121,10 +121,11 @@ export default function Sell() {
 
   return (
     <>
-      <h1>Create an auction</h1>
+      <h1>List a product</h1>
       <p className="small">
-        Your NFT is held in the {CANONICAL_CHAIN.name} escrow until it is sold or you reclaim it after expiry. Buyers on every
-        enabled chain compete for it.
+        Put your item up for a Dutch auction: the price starts high and drops until a buyer takes it. On-chain, each item is
+        represented by an <b>item ticket</b> that the winning buyer receives as proof of purchase. The ticket is held in the{" "}
+        {CANONICAL_CHAIN.name} escrow until the item sells or you reclaim it after expiry.
       </p>
 
       <nav className="wizard" aria-label="Steps">
@@ -144,30 +145,30 @@ export default function Sell() {
         <div className="card wizard-card" style={{ margin: 0 }}>
           {step === 0 && (
             <div>
-              <h2>NFT details</h2>
-              <Field label="NFT contract">
+              <h2>Item details</h2>
+              <Field label="Item ticket contract">
                 {(id) => <input id={id} value={nft} onChange={(e) => setNft(e.target.value)} placeholder="0x…" />}
               </Field>
-              <Field label="Token ID">
+              <Field label="Item ticket ID">
                 {(id) => <input id={id}
                 value={tokenId}
                 onChange={(e) => setTokenId(e.target.value.replace(/\D/g, ""))}
                 inputMode="numeric"
                 readOnly={!manualId}
-                placeholder={manualId ? "ID of an NFT you own" : "Filled in automatically when you mint"}
+                placeholder={manualId ? "ID of an item ticket you own" : "Filled in automatically when you create one"}
               />}
               </Field>
               <label className="small">
-                <input type="checkbox" checked={manualId} onChange={(e) => setManualId(e.target.checked)} /> I already own an NFT,
+                <input type="checkbox" checked={manualId} onChange={(e) => setManualId(e.target.checked)} /> I already have an item ticket (ERC-721),
                 let me enter its ID
               </label>
               {mintShown && (
                 <div className="mint-action">
                   <TxButton
                     chainId={baseSepolia.id}
-                    label="Mint a demo NFT"
-                    hint="Mints a free test NFT to your connected wallet on Base Sepolia, so you have something to auction. Its token ID is filled in for you."
-                    notConnectedText="No wallet connected. Connect your wallet to mint a demo NFT."
+                    label="Create a demo item ticket"
+                    hint="Creates a free test item ticket in your connected wallet on Base Sepolia, so you have something to list. Its ID is filled in for you."
+                    notConnectedText="No wallet connected. Connect your wallet to create a demo item ticket."
                     request={() => ({ address: deployment.nft!, abi: nftAbi, functionName: "mint", chainId: baseSepolia.id })}
                     onDone={(r) => {
                       const t = parseEventLogs({ abi: nftAbi, logs: r.logs, eventName: "Transfer" })[0];
@@ -235,10 +236,10 @@ export default function Sell() {
 
           {step === 3 && (
             <div>
-              <h2>Approve and create</h2>
+              <h2>Approve and list</h2>
               <p className="small">
-                Two transactions, in this order. <b>Approve escrow</b> gives the escrow contract permission to take this one NFT from you;
-                nothing moves yet. <b>Create campaign</b> then moves the NFT into escrow and starts the auction with the settings above.
+                Two transactions, in this order. <b>Approve escrow</b> gives the escrow contract permission to take this one item ticket from you;
+                nothing moves yet. <b>List item</b> then moves the ticket into escrow and starts the auction with the settings above.
               </p>
               <div className="row" style={{ alignItems: "flex-start" }}>
                 <TxButton
@@ -255,7 +256,7 @@ export default function Sell() {
                 />
                 <TxButton
                   chainId={CANONICAL_CHAIN.id}
-                  label="2. Create campaign"
+                  label="2. List item"
                   disabled={!ready}
                   request={() => ({
                     address: deployment.escrow!,
@@ -300,7 +301,7 @@ export default function Sell() {
                   <h2 className="ok">Auction created</h2>
                   <table>
                     <tbody>
-                      <tr><th>NFT</th><td>#{created.tokenId}</td></tr>
+                      <tr><th>Item ticket</th><td>#{created.tokenId}</td></tr>
                       <tr><th>Starts at</th><td>{fmtToken(created.start)} bUSD</td></tr>
                       <tr><th>Lowest price</th><td>{fmtToken(created.reserve)} bUSD (drops {fmtToken(created.decrement)} every {created.interval}s)</td></tr>
                       <tr><th>Runs for</th><td>{fmtDuration(Number(created.duration))}</td></tr>
@@ -334,7 +335,7 @@ export default function Sell() {
             <NftArt nft={nft} tokenId={BigInt(tokenId)} />
           ) : (
             <div className="art" style={{ background: gradientFor(0n) }}>
-              <span className="art-label">NFT #?</span>
+              <span className="art-label">Item #?</span>
             </div>
           )}
           <div style={{ marginTop: 10 }}>
@@ -351,7 +352,7 @@ export default function Sell() {
           <div className="strip strip-active">
             <b>Custody and settlement</b>
             <br />
-            <span className="small">NFT held in escrow on {CANONICAL_CHAIN.name}. Paid out on the winner&apos;s chain.</span>
+            <span className="small">Item ticket held in escrow on {CANONICAL_CHAIN.name}. The merchant is paid on the winner&apos;s chain.</span>
           </div>
           <ChainChips chainIds={buyerChains.map((c) => c.id)} />
           {payoutsOk && step >= 2 && (

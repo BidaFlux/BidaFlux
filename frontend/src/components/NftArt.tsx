@@ -53,9 +53,9 @@ export default function NftArt({
       className={`art ${className}`}
       style={image ? { backgroundImage: `url(${image})`, backgroundSize: "cover", backgroundPosition: "center" } : { background: gradientFor(tokenId) }}
       role="img"
-      aria-label={`NFT #${tokenId}`}
+      aria-label={`Item #${tokenId}`}
     >
-      {!image && showId && <span className="art-label">NFT #{tokenId.toString()}</span>}
+      {!image && showId && <span className="art-label">Item #{tokenId.toString()}</span>}
       {children}
     </div>
   );

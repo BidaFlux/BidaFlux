@@ -4,7 +4,7 @@ export default function AuctionsHero({ live }: { live?: number }) {
     <section className="auctions-hero">
       <div className="auctions-hero-text">
         <h1>Auctions</h1>
-        <p>Discover and join cross-chain Dutch auctions. Bid from Base Sepolia or Unichain Sepolia; the escrow accepts exactly one winner.</p>
+        <p>Merchants list their products and the price drops until a buyer says yes. Bid from Base Sepolia or Unichain Sepolia; exactly one buyer wins each item.</p>
         <span className="live-pill">
           <i className="live-dot" aria-hidden="true" />
           Live auctions <b>{live ?? "…"}</b>

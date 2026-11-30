@@ -40,11 +40,11 @@ function StepCell({ step, label }: { step?: Step; label: string }) {
 
 const FEED_LABEL: Record<FeedEvent["kind"], string> = {
   created: "Auction created",
-  reclaimed: "NFT reclaimed",
+  reclaimed: "Item reclaimed",
   deposited: "bUSD deposited",
   withdrawn: "bUSD withdrawn",
-  minted: "NFT minted",
-  nftApproved: "NFT approved for escrow",
+  minted: "Item ticket minted",
+  nftApproved: "Item approved for escrow",
   faucet: "Test bUSD claimed",
   tokenApproved: "bUSD approved for vault",
 };
@@ -97,14 +97,14 @@ function Feed({ events }: { events: FeedEvent[] }) {
               <td className="small">
                 {e.kind === "created" && e.campaignId && (
                   <>
-                    NFT #{e.tokenId?.toString()} by {shortAddr(e.account ?? "")} · <Link href={`/campaign/${e.campaignId}`}>view auction →</Link>
+                    Item #{e.tokenId?.toString()} by {shortAddr(e.account ?? "")} · <Link href={`/campaign/${e.campaignId}`}>view auction →</Link>
                   </>
                 )}
                 {e.kind === "reclaimed" && e.campaignId && <Link href={`/campaign/${e.campaignId}`}>view auction →</Link>}
                 {(e.kind === "deposited" || e.kind === "withdrawn" || e.kind === "faucet") && `${fmtToken(e.amount ?? 0n)} bUSD · ${shortAddr(e.account ?? "")}`}
                 {e.kind === "tokenApproved" && `${fmtToken(e.amount ?? 0n)} bUSD · ${shortAddr(e.account ?? "")} → ${shortAddr(e.spender ?? "")}`}
-                {e.kind === "minted" && `NFT #${e.tokenId?.toString()} · to ${shortAddr(e.account ?? "")}`}
-                {e.kind === "nftApproved" && `NFT #${e.tokenId?.toString()} · ${shortAddr(e.account ?? "")} → ${shortAddr(e.spender ?? "")}`}
+                {e.kind === "minted" && `Item ticket #${e.tokenId?.toString()} · to ${shortAddr(e.account ?? "")}`}
+                {e.kind === "nftApproved" && `Item ticket #${e.tokenId?.toString()} · ${shortAddr(e.account ?? "")} → ${shortAddr(e.spender ?? "")}`}
               </td>
               <td>{chainById(e.chainId)?.name}</td>
               <td className="small">{times.data?.[e.txHash] !== undefined ? <Time ts={times.data[e.txHash]} /> : "…"}</td>
@@ -243,7 +243,7 @@ export default function ActivityMonitor() {
                     <StepCell step={r.decision} label={decisionLabel} />
                   </td>
                   <td>
-                    <StepCell step={r.vault} label={i.vault ? (i.vault.kind === "paid" ? "Seller paid" : "Funds unlocked") : "Pending"} />
+                    <StepCell step={r.vault} label={i.vault ? (i.vault.kind === "paid" ? "Merchant paid" : "Funds unlocked") : "Pending"} />
                   </td>
                   <td className="small">
                     {[

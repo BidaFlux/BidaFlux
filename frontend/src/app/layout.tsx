@@ -12,7 +12,7 @@ const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "700", "800
 
 export const metadata: Metadata = {
   title: "BidaFlux",
-  description: "One NFT, one Dutch auction, buyers on multiple chains, one winner. Coordinated by Reactive.",
+  description: "Merchants list products in Dutch auctions; buyers on multiple chains compete and one wins. Coordinated by Reactive.",
 };
 
 // Rendered per request so the HTML carries the server log index's latest data (see lib/seed.tsx).

@@ -59,10 +59,10 @@ export default function CampaignPage() {
   return (
     <>
       <p className="crumbs">
-        <Link href="/">← Auctions</Link> / NFT #{c.tokenId.toString()}
+        <Link href="/">← Auctions</Link> / Item #{c.tokenId.toString()}
       </p>
       <div className="row between">
-        <h1>NFT #{c.tokenId.toString()}</h1>
+        <h1>Item #{c.tokenId.toString()}</h1>
         <StatusBadge status={status} />
       </div>
       <p className="small mono">{c.id}</p>
@@ -104,11 +104,11 @@ export default function CampaignPage() {
           <div className="card">
             <h2>Auction details</h2>
             <dl className="kv">
-              <dt>Seller</dt>
+              <dt>Merchant</dt>
               <dd className="mono">{shortAddr(c.seller)}</dd>
-              <dt>NFT contract</dt>
+              <dt>Item ticket contract</dt>
               <dd className="mono">{shortAddr(c.nft)}</dd>
-              <dt>Token ID</dt>
+              <dt>Item ticket ID</dt>
               <dd>{c.tokenId.toString()}</dd>
               <dt>Custody escrow</dt>
               <dd>
@@ -145,7 +145,7 @@ export default function CampaignPage() {
               <CampaignActions campaign={c} now={now} />
               <MyIntents campaignId={c.id} />
               <VaultCard />
-              {!sold && <div className="card"><p className="small">This campaign is closed: the seller reclaimed the NFT.</p></div>}
+              {!sold && <div className="card"><p className="small">This auction is closed: the merchant reclaimed the item.</p></div>}
             </>
           ) : (
             <>

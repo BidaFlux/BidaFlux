@@ -129,14 +129,14 @@ export default function BuyerPanel({ campaign, now, processing = 0 }: { campaign
             </option>
           ))}
         </select>
-        {!enabledHere && payout.isSuccess && <p className="err small">The seller did not enable this chain for this campaign.</p>}
+        {!enabledHere && payout.isSuccess && <p className="err small">The merchant did not enable this chain for this campaign.</p>}
         {address && (
           <p className="small">
             Wallet: {fmtToken(walletBal.data ?? 0n)} bUSD · Vault balance: {fmtToken(vaultBal.data ?? 0n)} bUSD
           </p>
         )}
         <p className="small">
-          An intent is a request to compete for the NFT, not a completed purchase. Your funds are held in the vault on the chain
+          An intent is a request to compete for this item, not a completed purchase. Your funds are held in the vault on the chain
           you bid from; the seller is paid on that chain only if you win.
         </p>
 
