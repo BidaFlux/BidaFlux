@@ -1,0 +1,153 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useAccount, useReadContract } from "wagmi";
+import { tokenAbi } from "@/abi";
+import { useAuctionData } from "@/lib/auctionData";
+import { buyerChains } from "@/lib/chains";
+import { deployment } from "@/lib/config";
+import { claimWindow, FAUCET_AMOUNT, FAUCET_COOLDOWN_SEC, fmtWait } from "@/lib/faucet";
+import { fmtToken } from "@/lib/format";
+import { publicClientFor } from "@/lib/logs";
+import { useNow } from "@/lib/useNow";
+import ChainMark from "./ChainMark";
+import TxButton from "./TxButton";
+
+const Clock = () => (
+  <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+    <path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const dateTime = (sec: number) => {
+  const d = new Date(sec * 1000);
+  return { date: d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }), time: d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) };
+};
+
+/** One chain's faucet card: balance, last claim (from the wallet's latest on-chain mint), cooldown and the claim button. */
+function FaucetCard({ chainId, name, address }: { chainId: number; name: string; address?: `0x${string}` }) {
+  const qc = useQueryClient();
+  const now = Number(useNow());
+  const token = deployment.token[chainId]!;
+  const { data, isLoading } = useAuctionData();
+  // Set right after a claim confirms, so the card locks before the log index catches up.
+  const [claimedAt, setClaimedAt] = useState<number | null>(null);
+
+  const balance = useReadContract({
+    address: token,
+    abi: tokenAbi,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    chainId,
+    query: { enabled: Boolean(address), refetchInterval: 4_000 },
+  });
+
+  // Any mint to this wallet on this chain counts, including one made outside BidaFlux.
+  const lastMint = address
+    ? data?.feed
+        .filter((e) => e.kind === "faucet" && e.chainId === chainId && e.account?.toLowerCase() === address.toLowerCase())
+        .reduce<bigint | null>((max, e) => (max === null || e.blockNumber > max ? e.blockNumber : max), null)
+    : null;
+  const lastTs = useQuery({
+    queryKey: ["faucet-last", chainId, address, lastMint?.toString() ?? "none"],
+    enabled: Boolean(address) && !isLoading,
+    staleTime: Infinity,
+    queryFn: async () => (lastMint == null ? null : Number((await publicClientFor(chainId).getBlock({ blockNumber: lastMint })).timestamp)),
+  });
+
+  const last = Math.max(lastTs.data ?? 0, claimedAt ?? 0) || null;
+  const known = Boolean(address) && !isLoading && lastTs.isSuccess;
+  const w = claimWindow(last, now);
+  const cooling = known && !w.canClaim;
+  const elapsed = last ? Math.min(1, Math.max(0, (now - last) / FAUCET_COOLDOWN_SEC)) : 0;
+  const tone = chainId === 1301 ? "uni" : "base";
+
+  return (
+    <section className={`faucet-card ${tone}`} aria-labelledby={`faucet-${chainId}`}>
+      <header className="faucet-head">
+        <ChainMark chainId={chainId} />
+        <h2 id={`faucet-${chainId}`}>{name}</h2>
+        {!address ? (
+          <span className="fstatus idle">Wallet not connected</span>
+        ) : !known ? (
+          <span className="fstatus idle">Checking…</span>
+        ) : cooling ? (
+          <span className="fstatus cool">
+            <Clock /> Cooldown active
+          </span>
+        ) : (
+          <span className="fstatus ready">
+            <span className="dot" /> Ready
+          </span>
+        )}
+      </header>
+
+      <div className="faucet-label">Balance</div>
+      <div className="faucet-amount">
+        {!address ? "—" : balance.isLoading ? "Pending" : balance.isError ? "Unavailable" : `${Number(fmtToken(balance.data ?? 0n)).toLocaleString()} bUSD`}
+      </div>
+      <p className="faucet-meta">
+        <Clock /> Last claim:{" "}
+        {!address ? (
+          "—"
+        ) : !known ? (
+          "Pending"
+        ) : last ? (
+          <>
+            <strong>{dateTime(last).date}</strong> · {dateTime(last).time}
+          </>
+        ) : (
+          "Never"
+        )}
+      </p>
+
+      {cooling && (
+        <div className="cooldown-bar" role="progressbar" aria-label="Cooldown" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsed * 100)}>
+          <span style={{ width: `${elapsed * 100}%` }} />
+        </div>
+      )}
+
+      <TxButton
+        chainId={chainId}
+        className={`btn faucet-btn ${cooling ? "waiting" : ""}`}
+        label={
+          cooling ? (
+            <>
+              <Clock /> Available in {fmtWait(w.secondsLeft)}
+            </>
+          ) : (
+            <>Claim {Number(fmtToken(FAUCET_AMOUNT)).toLocaleString()} bUSD</>
+          )
+        }
+        hint={`Mints ${fmtToken(FAUCET_AMOUNT)} test bUSD to your wallet on ${name}. Once every 24 hours.`}
+        notConnectedText="No wallet connected. Connect your wallet to claim test bUSD."
+        disabled={!known || !w.canClaim}
+        request={() => ({ address: token, abi: tokenAbi, functionName: "faucet", args: [FAUCET_AMOUNT], chainId })}
+        onDone={() => {
+          setClaimedAt(Math.floor(Date.now() / 1000));
+          qc.invalidateQueries();
+        }}
+      />
+      {cooling && w.nextAt && (
+        <p className="faucet-next">
+          Next claim: {dateTime(w.nextAt).date} · {dateTime(w.nextAt).time}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default function FaucetPanel() {
+  const { address } = useAccount();
+  return (
+    <div className="faucet-grid">
+      {buyerChains
+        .filter((c) => deployment.token[c.id])
+        .map((c) => (
+          <FaucetCard key={c.id} chainId={c.id} name={c.name} address={address} />
+        ))}
+    </div>
+  );
+}

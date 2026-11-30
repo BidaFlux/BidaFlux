@@ -19,9 +19,9 @@ export default function SettlementPanel({ campaign: c, intents }: { campaign: Ca
         <dd>{chain}</dd>
         <dt>Final price</dt>
         <dd><Price value={c.price} className="" /></dd>
-        <dt>NFT settlement tx</dt>
+        <dt>Item ticket transfer tx</dt>
         <dd>{s.winner?.decision ? <TxLink chainId={CANONICAL_CHAIN.id} hash={s.winner.decision.txHash} /> : <span className="small">Not found in the event log</span>}</dd>
-        <dt>Seller payout</dt>
+        <dt>Merchant payout</dt>
         <dd>
           {s.sellerPaid && s.winner?.vault ? (
             <span className="ok">Paid · <TxLink chainId={s.winner.vault.chainId} hash={s.winner.vault.txHash} /></span>

@@ -15,8 +15,8 @@ export default function SellerPanel({ campaign, now }: { campaign: Campaign; now
           {chainById(Number(campaign.winnerChainId))?.name ?? `chain ${campaign.winnerChainId}`}.
         </p>
       )}
-      {campaign.state === "Reclaimed" && <p>NFT reclaimed.</p>}
-      <p className="small">Sellers can&apos;t bid on their own auction.</p>
+      {campaign.state === "Reclaimed" && <p>Item reclaimed.</p>}
+      <p className="small">Merchants can&apos;t bid on their own auction.</p>
     </div>
   );
 }

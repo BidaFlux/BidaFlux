@@ -8,6 +8,8 @@ const block = (v: string | undefined) => (v && /^\d+$/.test(v) ? BigInt(v) : und
 export const deployment = {
   escrow: addr(process.env.NEXT_PUBLIC_ESCROW),
   nft: addr(process.env.NEXT_PUBLIC_NFT),
+  /** ItemTicket: merchant item tickets with a name, description and photo. When set, the Sell page creates these. */
+  itemTicket: addr(process.env.NEXT_PUBLIC_ITEM_TICKET),
   coordinator: addr(process.env.NEXT_PUBLIC_COORDINATOR),
   vault: {
     [baseSepolia.id]: addr(process.env.NEXT_PUBLIC_VAULT_BASE),

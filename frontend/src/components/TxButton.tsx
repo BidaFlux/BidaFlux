@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
 import type { TransactionReceipt } from "viem";
 import { errMessage } from "@/lib/format";
@@ -10,15 +10,21 @@ type WriteArgs = Parameters<ReturnType<typeof useWriteContract>["writeContractAs
 
 interface Props {
   chainId: number;
-  label: string;
+  label: ReactNode;
+  /** Button classes; defaults to "btn". */
+  className?: string;
   /** Builds the contract call at click time, so it can use fresh values. */
   request: () => WriteArgs | Promise<WriteArgs>;
   disabled?: boolean;
   onDone?: (receipt: TransactionReceipt) => void;
+  /** Shown on hover while the button can be used: what it does. */
+  hint?: string;
+  /** Shown on hover instead of `hint` while no wallet is connected, so the disabled button explains itself. */
+  notConnectedText?: string;
 }
 
 /** Switches to `chainId` if needed, sends one transaction, and waits for its receipt. */
-export default function TxButton({ chainId, label, request, disabled, onDone }: Props) {
+export default function TxButton({ chainId, label, className = "btn", request, disabled, onDone, hint, notConnectedText }: Props) {
   const { isConnected, chainId: current } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
@@ -46,11 +52,15 @@ export default function TxButton({ chainId, label, request, disabled, onDone }: 
   }
 
   const busy = status === "wallet" || status === "pending";
+  const tooltip = !isConnected && notConnectedText ? notConnectedText : hint;
   return (
     <div className="tx">
-      <button className="btn" disabled={disabled || !isConnected || busy} onClick={run}>
-        {status === "wallet" ? "Confirm in wallet…" : status === "pending" ? "Waiting for block…" : label}
-      </button>
+      {/* The tooltip sits on a wrapper because some browsers show no tooltip for a disabled button. */}
+      <span className="tx-btn" title={tooltip}>
+        <button className={className} disabled={disabled || !isConnected || busy} onClick={run} aria-description={tooltip}>
+          {status === "wallet" ? "Confirm in wallet…" : status === "pending" ? "Waiting for block…" : label}
+        </button>
+      </span>
       {hash && (
         <span className="small">
           {status === "done" ? "Confirmed " : "Sent "}

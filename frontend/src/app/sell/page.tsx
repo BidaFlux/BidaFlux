@@ -6,6 +6,8 @@ import { isAddress, parseEventLogs, parseUnits, type Address } from "viem";
 import { useAccount, useReadContract } from "wagmi";
 import { escrowAbi, nftAbi } from "@/abi";
 import { ChainChips } from "@/components/ChainChip";
+import ItemForm, { emptyDraft, type ItemDraft } from "@/components/ItemForm";
+import { ItemName } from "@/components/ItemName";
 import NftArt from "@/components/NftArt";
 import Field from "@/components/Field";
 import NotDeployed from "@/components/NotDeployed";
@@ -16,9 +18,9 @@ import TxLink from "@/components/TxLink";
 import { baseSepolia, buyerChains, CANONICAL_CHAIN } from "@/lib/chains";
 import { deployment, isDeployed, TOKEN_DECIMALS } from "@/lib/config";
 import { fmtDuration, fmtToken, shortAddr } from "@/lib/format";
-import { gradientFor } from "@/lib/nftArt";
+import { gradientFor, resolveUri } from "@/lib/nftArt";
 
-const STEPS = ["NFT", "Price curve", "Payouts", "Approve and create"] as const;
+const STEPS = ["Item", "Price curve", "Payouts", "Approve and list"] as const;
 
 const toUnits = (v: string) => {
   try {
@@ -31,7 +33,8 @@ const toUnits = (v: string) => {
 export default function Sell() {
   const { address } = useAccount();
   const [step, setStep] = useState(0);
-  const [nft, setNft] = useState<string>(deployment.nft ?? "");
+  const [nft, setNft] = useState<string>(deployment.itemTicket ?? deployment.nft ?? "");
+  const [draft, setDraft] = useState<ItemDraft>(emptyDraft);
   const [tokenId, setTokenId] = useState("");
   const [manualId, setManualId] = useState(false);
   const [duration, setDuration] = useState("300");
@@ -60,7 +63,8 @@ export default function Sell() {
     functionName: "ownerOf",
     args: [idReady ? BigInt(tokenId) : 0n],
     chainId: baseSepolia.id,
-    query: { enabled: idReady, refetchInterval: 4000 },
+    // A revert (token does not exist) gives the same answer on every try, so only network errors are retried.
+    query: { enabled: idReady, refetchInterval: 4000, retry: (failures, e) => !/revert/i.test(e.message) && failures < 3 },
   });
   const ownsToken = !!address && owner.data?.toLowerCase() === address.toLowerCase();
 
@@ -89,25 +93,45 @@ export default function Sell() {
   const payoutsOk = buyerChains.every((c) => isAddress(payoutFor(c.id)));
   const stepOk = [isAddress(nft) && tokenId !== "" && ownsToken, priceOk, payoutsOk, true][step];
   const previewCurve = priceOk ? { start: 0n, startPrice: start, reservePrice: reserve, decrement: dec, interval: BigInt(interval) } : undefined;
+  // The mint button (and its "no wallet" notice) is for the demo NFT only, and hidden once the seller says they own an NFT.
+  const mintShown = !manualId && Boolean(deployment.nft && nft.toLowerCase() === deployment.nft.toLowerCase());
+  // With ItemTicket deployed, the merchant describes the product and creates its ticket here instead of typing a token ID.
+  const itemMode = !manualId && Boolean(deployment.itemTicket && nft.toLowerCase() === deployment.itemTicket.toLowerCase());
+  const draftPhoto = draft.preview ?? (draft.image ? resolveUri(draft.image) : undefined);
+  // Creating an auction moves the NFT into the escrow, so the escrow owning it means it is up for auction, not that something failed.
+  const inEscrow = Boolean(deployment.escrow) && owner.data?.toLowerCase() === deployment.escrow!.toLowerCase();
+  const justCreated = Boolean(created && created.tokenId === tokenId);
+  // A re-check clears the previous error while it runs; keep showing the last answer instead of flickering back to "Checking".
+  const ownerMissing = Boolean(owner.error) || (owner.isFetching && owner.errorUpdatedAt > owner.dataUpdatedAt);
+  // No hint until there is a token ID to check; without a wallet the mint button says why it is disabled.
   const ownershipHint = !idReady
-    ? "Mint a demo NFT above (or enter the ID of one you own)."
-    : owner.isLoading
-      ? "Checking who owns this token…"
-      : owner.error
-        ? "This token does not exist yet. Mint one first."
-        : !ownsToken
-          ? "The connected wallet does not own this token."
-          : "";
+    ? ""
+    : ownerMissing
+      ? "This item ticket does not exist yet. Create one first."
+      : owner.isLoading
+        ? "Checking who owns this item ticket…"
+        : inEscrow
+          ? justCreated
+            ? ""
+            : "This item is already up for auction: the escrow holds it until it sells or its merchant reclaims it."
+          : !address
+            ? mintShown
+              ? ""
+              : "Connect your wallet to check that you own this item ticket."
+            : !ownsToken
+              ? "The connected wallet does not own this item ticket."
+              : "";
 
   const ctaHint = !ready && ownershipHint ? ownershipHint : "";
   const shownSteps = [0, 1, 2, 3];
 
   return (
     <>
-      <h1>Create an auction</h1>
+      <h1>List a product</h1>
       <p className="small">
-        Your NFT is held in the {CANONICAL_CHAIN.name} escrow until it is sold or you reclaim it after expiry. Buyers on every
-        enabled chain compete for it.
+        Put your item up for a Dutch auction: the price starts high and drops until a buyer takes it. On-chain, each item is
+        represented by an <b>item ticket</b> that the winning buyer receives as proof of purchase. The ticket is held in the{" "}
+        {CANONICAL_CHAIN.name} escrow until the item sells or you reclaim it after expiry.
       </p>
 
       <nav className="wizard" aria-label="Steps">
@@ -127,33 +151,58 @@ export default function Sell() {
         <div className="card wizard-card" style={{ margin: 0 }}>
           {step === 0 && (
             <div>
-              <h2>NFT details</h2>
-              <Field label="NFT contract">
+              <h2>Item details</h2>
+              {itemMode && (tokenId === "" ? (
+                <ItemForm draft={draft} setDraft={setDraft} onCreated={setTokenId} />
+              ) : (
+                <div className="strip strip-active">
+                  <b>Item ticket #{tokenId} created</b>
+                  <br />
+                  <span className="small">
+                    {draft.name ? `“${draft.name}” is ready to list. ` : ""}Continue to set the price.
+                  </span>
+                </div>
+              ))}
+              {!itemMode && (
+              <>
+              <Field label="Item ticket contract">
                 {(id) => <input id={id} value={nft} onChange={(e) => setNft(e.target.value)} placeholder="0x…" />}
               </Field>
-              <Field label="Token ID">
+              <Field label="Item ticket ID">
                 {(id) => <input id={id}
                 value={tokenId}
                 onChange={(e) => setTokenId(e.target.value.replace(/\D/g, ""))}
                 inputMode="numeric"
                 readOnly={!manualId}
-                placeholder={manualId ? "ID of an NFT you own" : "Filled in automatically when you mint"}
+                placeholder={manualId ? "ID of an item ticket you own" : "Filled in automatically when you create one"}
               />}
               </Field>
               <label className="small">
-                <input type="checkbox" checked={manualId} onChange={(e) => setManualId(e.target.checked)} /> I already own an NFT,
+                <input type="checkbox" checked={manualId} onChange={(e) => setManualId(e.target.checked)} /> I already have an item ticket (ERC-721),
                 let me enter its ID
               </label>
-              {deployment.nft && nft.toLowerCase() === deployment.nft.toLowerCase() && (
-                <TxButton
-                  chainId={baseSepolia.id}
-                  label="Mint a demo NFT"
-                  request={() => ({ address: deployment.nft!, abi: nftAbi, functionName: "mint", chainId: baseSepolia.id })}
-                  onDone={(r) => {
-                    const t = parseEventLogs({ abi: nftAbi, logs: r.logs, eventName: "Transfer" })[0];
-                    if (t) setTokenId(t.args.tokenId.toString());
-                  }}
-                />
+              </>
+              )}
+              {itemMode && (
+                <label className="small">
+                  <input type="checkbox" checked={manualId} onChange={(e) => setManualId(e.target.checked)} /> I already have an item
+                  ticket (ERC-721), let me enter its ID
+                </label>
+              )}
+              {mintShown && (
+                <div className="mint-action">
+                  <TxButton
+                    chainId={baseSepolia.id}
+                    label="Create a demo item ticket"
+                    hint="Creates a free test item ticket in your connected wallet on Base Sepolia, so you have something to list. Its ID is filled in for you."
+                    notConnectedText="No wallet connected. Connect your wallet to create a demo item ticket."
+                    request={() => ({ address: deployment.nft!, abi: nftAbi, functionName: "mint", chainId: baseSepolia.id })}
+                    onDone={(r) => {
+                      const t = parseEventLogs({ abi: nftAbi, logs: r.logs, eventName: "Transfer" })[0];
+                      if (t) setTokenId(t.args.tokenId.toString());
+                    }}
+                  />
+                </div>
               )}
               {!stepOk && ownershipHint && <p className="small err">{ownershipHint}</p>}
             </div>
@@ -214,10 +263,10 @@ export default function Sell() {
 
           {step === 3 && (
             <div>
-              <h2>Approve and create</h2>
+              <h2>Approve and list</h2>
               <p className="small">
-                Two transactions, in this order. <b>Approve escrow</b> gives the escrow contract permission to take this one NFT from you;
-                nothing moves yet. <b>Create campaign</b> then moves the NFT into escrow and starts the auction with the settings above.
+                Two transactions, in this order. <b>Approve escrow</b> gives the escrow contract permission to take this one item ticket from you;
+                nothing moves yet. <b>List item</b> then moves the ticket into escrow and starts the auction with the settings above.
               </p>
               <div className="row" style={{ alignItems: "flex-start" }}>
                 <TxButton
@@ -234,7 +283,7 @@ export default function Sell() {
                 />
                 <TxButton
                   chainId={CANONICAL_CHAIN.id}
-                  label="2. Create campaign"
+                  label="2. List item"
                   disabled={!ready}
                   request={() => ({
                     address: deployment.escrow!,
@@ -279,7 +328,7 @@ export default function Sell() {
                   <h2 className="ok">Auction created</h2>
                   <table>
                     <tbody>
-                      <tr><th>NFT</th><td>#{created.tokenId}</td></tr>
+                      <tr><th>Item</th><td>{draft.name ? `${draft.name} (ticket #${created.tokenId})` : `Ticket #${created.tokenId}`}</td></tr>
                       <tr><th>Starts at</th><td>{fmtToken(created.start)} bUSD</td></tr>
                       <tr><th>Lowest price</th><td>{fmtToken(created.reserve)} bUSD (drops {fmtToken(created.decrement)} every {created.interval}s)</td></tr>
                       <tr><th>Runs for</th><td>{fmtDuration(Number(created.duration))}</td></tr>
@@ -310,11 +359,24 @@ export default function Sell() {
         <aside className="card" aria-label="Auction preview" style={{ margin: 0 }}>
           <h2>Auction preview</h2>
           {isAddress(nft) && tokenId !== "" ? (
-            <NftArt nft={nft} tokenId={BigInt(tokenId)} />
+            <>
+              <NftArt nft={nft} tokenId={BigInt(tokenId)} />
+              <p className="preview-name">
+                <ItemName nft={nft} tokenId={BigInt(tokenId)} fallback={draft.name || `Item #${tokenId}`} />
+              </p>
+            </>
           ) : (
-            <div className="art" style={{ background: gradientFor(0n) }}>
-              <span className="art-label">NFT #?</span>
-            </div>
+            <>
+              <div
+                className="art"
+                role="img"
+                aria-label={draft.name || "Item photo"}
+                style={draftPhoto ? { backgroundImage: `url(${JSON.stringify(draftPhoto)})`, backgroundSize: "cover", backgroundPosition: "center" } : { background: gradientFor(0n) }}
+              >
+                {!draftPhoto && <span className="art-label">{itemMode ? "Your photo" : "Item #?"}</span>}
+              </div>
+              <p className="preview-name">{draft.name || "Product name"}</p>
+            </>
           )}
           <div style={{ marginTop: 10 }}>
             <Price value={start} />
@@ -330,7 +392,7 @@ export default function Sell() {
           <div className="strip strip-active">
             <b>Custody and settlement</b>
             <br />
-            <span className="small">NFT held in escrow on {CANONICAL_CHAIN.name}. Paid out on the winner&apos;s chain.</span>
+            <span className="small">Item ticket held in escrow on {CANONICAL_CHAIN.name}. The merchant is paid on the winner&apos;s chain.</span>
           </div>
           <ChainChips chainIds={buyerChains.map((c) => c.id)} />
           {payoutsOk && step >= 2 && (

@@ -1,7 +1,8 @@
 import { decodeAbiParameters, decodeFunctionData, parseAbi, type Address } from "viem";
 import { lasna } from "./chains";
 import { deployment } from "./config";
-import { getRawLogs, type DecodedLog } from "./logs";
+import type { IndexSnapshot } from "./indexTypes";
+import { getRawLogs, snapshotRawLogs, type DecodedLog } from "./logs";
 
 /** Lasna's system contract, which emits Callback(chainId, destination, gasLimit, payload) for every callback a reactive contract requests. */
 export const SYSTEM_CONTRACT: Address = "0x8888888888888888888888888888888888888888";
@@ -40,19 +41,35 @@ export function decodeCallbackLog(l: { txHash: `0x${string}`; blockNumber: bigin
   return undefined;
 }
 
-const pad = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
+/** An address as a 32-byte log topic. */
+export const pad = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
+
+function callbackQuery() {
+  const from = deployment.fromBlock[lasna.id];
+  const dests = [deployment.escrow, ...Object.values(deployment.vault)].filter((a): a is Address => Boolean(a));
+  if (from === undefined || !dests.length) return undefined;
+  return { chainId: lasna.id, address: SYSTEM_CONTRACT, topics: [CALLBACK_TOPIC, null, dests.map(pad)] };
+}
+
+const decodeAll = (logs: DecodedLog[]) =>
+  logs.flatMap((l) => {
+    const tx = decodeCallbackLog(l);
+    return tx ? [tx] : [];
+  });
 
 /**
  * Every callback Lasna was asked to deliver to this deployment's contracts, found from the system contract's Callback logs.
  * Only calls to our escrow and vaults are read, so this is the coordinator's work and nothing else.
  */
 export async function loadReactiveTxs(): Promise<ReactiveTx[]> {
-  const from = deployment.fromBlock[lasna.id];
-  const dests = [deployment.escrow, ...Object.values(deployment.vault)].filter((a): a is Address => Boolean(a));
-  if (from === undefined || !dests.length) return [];
-  const logs: DecodedLog[] = await getRawLogs({ chainId: lasna.id, address: SYSTEM_CONTRACT, topics: [CALLBACK_TOPIC, null, dests.map(pad)] });
-  return logs.flatMap((l) => {
-    const tx = decodeCallbackLog(l);
-    return tx ? [tx] : [];
-  });
+  const q = callbackQuery();
+  return q ? decodeAll(await getRawLogs(q)) : [];
+}
+
+/** The same from a server snapshot, without any network call; undefined when the snapshot does not cover Lasna. */
+export function reactiveTxsFromSnapshot(s: IndexSnapshot | null | undefined): ReactiveTx[] | undefined {
+  const q = callbackQuery();
+  if (!q) return [];
+  const logs = snapshotRawLogs(s, q);
+  return logs && decodeAll(logs);
 }

@@ -25,7 +25,7 @@ export default function CampaignActions({ campaign, now }: { campaign: Campaign;
         <>
           <TxButton
             chainId={CANONICAL_CHAIN.id}
-            label="Reclaim unsold NFT"
+            label="Reclaim unsold item"
             disabled={!reclaimable}
             request={() => ({ address: deployment.escrow!, abi: escrowAbi, functionName: "reclaim", args: [campaign.id], chainId: CANONICAL_CHAIN.id })}
             onDone={refresh}

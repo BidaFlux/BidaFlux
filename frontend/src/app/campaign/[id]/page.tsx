@@ -6,9 +6,11 @@ import { useParams } from "next/navigation";
 import { useAccount } from "wagmi";
 import { ChainChip, ChainChips } from "@/components/ChainChip";
 import BuyerPanel from "@/components/BuyerPanel";
+import VaultCard from "@/components/VaultCard";
 import CampaignActions from "@/components/CampaignActions";
 import Countdown from "@/components/Countdown";
 import IntentsTable from "@/components/IntentsTable";
+import { ItemDescription, ItemName } from "@/components/ItemName";
 import MyIntents from "@/components/MyIntents";
 import NftArt from "@/components/NftArt";
 import NotDeployed from "@/components/NotDeployed";
@@ -58,12 +60,13 @@ export default function CampaignPage() {
   return (
     <>
       <p className="crumbs">
-        <Link href="/">← Auctions</Link> / NFT #{c.tokenId.toString()}
+        <Link href="/">← Auctions</Link> / <ItemName nft={c.nft} tokenId={c.tokenId} fallback={`Item #${c.tokenId}`} />
       </p>
       <div className="row between">
-        <h1>NFT #{c.tokenId.toString()}</h1>
+        <h1><ItemName nft={c.nft} tokenId={c.tokenId} fallback={`Item #${c.tokenId}`} /></h1>
         <StatusBadge status={status} />
       </div>
+      <ItemDescription nft={c.nft} tokenId={c.tokenId} className="item-desc" />
       <p className="small mono">{c.id}</p>
       {shared.error && <div className="warnbox">Intent activity could not be loaded, so Processing cannot be shown. {(shared.error as Error).message}</div>}
 
@@ -103,11 +106,11 @@ export default function CampaignPage() {
           <div className="card">
             <h2>Auction details</h2>
             <dl className="kv">
-              <dt>Seller</dt>
+              <dt>Merchant</dt>
               <dd className="mono">{shortAddr(c.seller)}</dd>
-              <dt>NFT contract</dt>
+              <dt>Item ticket contract</dt>
               <dd className="mono">{shortAddr(c.nft)}</dd>
-              <dt>Token ID</dt>
+              <dt>Item ticket ID</dt>
               <dd>{c.tokenId.toString()}</dd>
               <dt>Custody escrow</dt>
               <dd>
@@ -143,7 +146,8 @@ export default function CampaignPage() {
             <>
               <CampaignActions campaign={c} now={now} />
               <MyIntents campaignId={c.id} />
-              {!sold && <div className="card"><p className="small">This campaign is closed: the seller reclaimed the NFT.</p></div>}
+              <VaultCard />
+              {!sold && <div className="card"><p className="small">This auction is closed: the merchant reclaimed the item.</p></div>}
             </>
           ) : (
             <>
