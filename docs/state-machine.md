@@ -3,14 +3,14 @@
 ## Campaign (`AuctionEscrow`, Base Sepolia)
 
 ```
-Created ──(NFT deposited)──▶ Active ──(valid settle callback)──▶ Settled   [terminal]
+Created ──(item ticket deposited)──▶ Active ──(valid settle callback)──▶ Settled   [terminal]
                                  │
                                  └─(now >= expiry)──▶ Expired ──(reclaim, now >= expiry + GRACE)──▶ Reclaimed   [terminal]
 ```
 
 | From | Action | To | Guard |
 |---|---|---|---|
-| Created | `createCampaign` | Active | NFT transferred in, valid parameters, at least one enabled chain |
+| Created | `createCampaign` | Active | item ticket transferred in, valid parameters, at least one enabled chain |
 | Active | `settle` callback | Settled | callback authenticated, intent not seen, chain enabled, `start <= intentTs <= expiry`, `now - intentTs <= GRACE`, `lockAmount >= P(intentTs)` |
 | Active | time passes | Expired | `now >= expiry` (derived, not stored) |
 | Expired | `reclaim` | Reclaimed | caller is seller, `now >= expiry + GRACE`, state not Settled |

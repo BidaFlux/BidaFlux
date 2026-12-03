@@ -11,11 +11,11 @@ Status: decided design for the MVP. Replaces the PRD's "pay on Base after the wi
 | Pricing | Winner pays `P(intentTs)`, where `intentTs` is the source-chain `block.timestamp` emitted with the intent. Fixed protocol rule, not a seller option. |
 | Grace window | `GRACE = 120s`, a deployment constant. An intent is rejected if `callbackTime - intentTs > GRACE`. |
 | Winner | First intent that passes every `AuctionEscrow` check, in the order the reactive contract relays them. "First" means first processed by Reactive, not earliest wall-clock click. |
-| Settlement order | NFT moves first, seller payout second. Safe because the winner's funds are already locked in the vault. |
+| Settlement order | Item ticket moves first, seller payout second. Safe because the winner's funds are already locked in the vault. |
 
 ## Contracts
 
-- `AuctionEscrow` (Base): holds the NFT, campaign parameters, per-chain payout config, and the one-winner state machine. Only authority on who wins.
+- `AuctionEscrow` (Base): holds the item ticket (an ERC-721), campaign parameters, per-chain payout config, and the one-winner state machine. Only authority on who wins.
 - `PaymentVault` (Base, Unichain): holds buyer deposits. Locks funds when an intent is submitted. Pays the seller or unlocks buyers only on a callback from the reactive contract.
 - `ReactiveCoordinator` (Lasna): allowlists, de-duplicates and relays. Holds no funds and makes no decision about who wins.
 - `MockToken` (both chains): ERC-20 with a public faucet function and matching decimals.
@@ -29,7 +29,7 @@ Buyer ──submitIntent(campaignId, lockAmount)──▶ Vault locks funds, emi
                          ▼
         ReactiveCoordinator (Lasna)  ── hop 1: callback settle(...) ──▶ AuctionEscrow (Base)
                                                                           │ first valid intent wins:
-                                                                          │ NFT -> buyer, emits Settled
+                                                                          │ ticket -> buyer, emits Settled
                                                                           │ invalid intent: emits IntentRejected
                          ┌────────────────────────────────────────────────┘
                          ▼
@@ -38,10 +38,10 @@ Buyer ──submitIntent(campaignId, lockAmount)──▶ Vault locks funds, emi
              other vaults:   mark campaign final, losers' locks become withdrawable
 ```
 
-1. Seller deposits the NFT and creates a campaign with the price curve, expiry, and for each enabled chain a payout address and token. Payout defaults to the seller's address.
+1. Seller deposits the item ticket and creates a campaign with the price curve, expiry, and for each enabled chain a payout address and token. Payout defaults to the seller's address.
 2. Buyer deposits tokens into the vault on their chain, then calls `submitIntent(campaignId, lockAmount)`. The vault locks `lockAmount` and emits `IntentSubmitted` with `intentTs = block.timestamp`.
 3. Reactive relays the intent to `AuctionEscrow.settle(...)`.
-4. The escrow rejects (emit, no revert) if the campaign is not `Active`, the intent was seen, `intentTs` is outside `[start, expiry]`, the callback is later than `GRACE`, the chain is not enabled, or `lockAmount < P(intentTs)`. Otherwise it sets `Settled`, transfers the NFT once, and emits `Settled`.
+4. The escrow rejects (emit, no revert) if the campaign is not `Active`, the intent was seen, `intentTs` is outside `[start, expiry]`, the callback is later than `GRACE`, the chain is not enabled, or `lockAmount < P(intentTs)`. Otherwise it sets `Settled`, transfers the item ticket once, and emits `Settled`.
 5. Reactive reacts to `Settled`, `IntentRejected` and `Reclaimed` on the Base escrow and calls the vaults.
 6. The winner's vault pays the seller and unlocks the winner's remainder. Other intents unlock.
 
@@ -61,14 +61,14 @@ Two intents on different chains with near-identical timestamps may be processed 
 
 - Withdraw: a buyer can withdraw unlocked deposits at any time.
 - Locked funds are released only by a vault callback from the reactive contract (`onlyServiceProvider` + `onlyCallbackSender`).
-- Lock timeout: a buyer may unlock an unsettled intent after `MAX_LOCK` (7 days). Known limitation: if hop 2 never reaches the vault of a *winning* intent, the winner could unlock after `MAX_LOCK` and keep the NFT. Mitigated by `replaySettlement`; documented, not solved in the MVP.
+- Lock timeout: a buyer may unlock an unsettled intent after `MAX_LOCK` (7 days). Known limitation: if hop 2 never reaches the vault of a *winning* intent, the winner could unlock after `MAX_LOCK` and keep the item ticket. Mitigated by `replaySettlement`; documented, not solved in the MVP.
 - Pull-based payouts and refunds, checks-effects-interactions, reentrancy guards.
 
 ## Failure handling
 
 | Failure | Handling |
 |---|---|
-| Hop-1 callback fails (gas, debt) | Not retried by the network. Buyer or anyone calls `AuctionEscrow`-side recovery by re-submitting the intent on the vault (`resubmitIntent`, new `intentId`) within `GRACE`; otherwise the intent is stale and unlockable. |
+| Hop-1 callback fails (gas, debt) | Not retried by the network, and there is no resubmit function. The buyer can submit a new intent (`submitIntent`, new `intentId`) from their remaining vault balance while the auction is open. The lost intent stays locked until the campaign is final (`unlock`) or until `MAX_LOCK` (`unlockAfterTimeout`). |
 | Hop-2 callback fails | `AuctionEscrow.replaySettlement(campaignId)` is permissionless and re-emits `Settled`; Reactive relays again. Vault callbacks are idempotent. |
 | Duplicate delivery | `intentId` seen-sets in the escrow and vault finalize flags make it a no-op. |
 | Escrow or vault in callback-proxy debt | Keep reserves funded in ETH; show reserves in the monitor; add a check script to the runbook. |
