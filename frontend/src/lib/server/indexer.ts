@@ -7,7 +7,7 @@ import { baseSepolia, lasna, unichainSepolia } from "../chains";
 import { deployment } from "../config";
 import type { IndexedChain, IndexedLog, IndexSnapshot } from "../indexTypes";
 import { publicClientFor, scanWindows } from "../logs";
-import { CALLBACK_TOPIC, pad, SYSTEM_CONTRACT } from "../reactiveTxs";
+import { callbackTopics, SYSTEM_CONTRACT } from "../reactiveTxs";
 
 /**
  * Server-side log index. Scans the app's contracts once (one query covers every contract on a chain), saves the result to
@@ -84,8 +84,8 @@ function sources(): Source[] {
   };
   add(baseSepolia.id, present([deployment.escrow, deployment.nft, deployment.itemTicket, deployment.vault[baseSepolia.id], deployment.token[baseSepolia.id]]));
   add(unichainSepolia.id, present([deployment.vault[unichainSepolia.id], deployment.token[unichainSepolia.id]]));
-  const dests = present([deployment.escrow, ...Object.values(deployment.vault)]);
-  if (dests.length) add(lasna.id, [SYSTEM_CONTRACT], [CALLBACK_TOPIC, null, dests.map(pad)]);
+  const callbacks = callbackTopics();
+  if (callbacks) add(lasna.id, [SYSTEM_CONTRACT], callbacks);
   return out;
 }
 
