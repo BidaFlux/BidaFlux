@@ -162,7 +162,7 @@ Each step is its own transaction, so the process is not atomic. Safety comes fro
 
 ## Deployed contracts
 
-Deployer `0x55C7B549885F66b6d8b1713A7C17C3FF2B0E0986`. Some addresses repeat on different chains, so always read an address together with its chain.
+Deployer `0x55C7B549885F66b6d8b1713A7C17C3FF2B0E0986` (ItemTicket was deployed later from `0xDd250a6dEb6d9367dE05Bdb5e33D0Bc8919Cd297`; it needs no links to the other contracts). Some addresses repeat on different chains, so always read an address together with its chain.
 
 | Chain | Contract | Address |
 |---|---|---|
@@ -170,7 +170,7 @@ Deployer `0x55C7B549885F66b6d8b1713A7C17C3FF2B0E0986`. Some addresses repeat on 
 | Base Sepolia | PaymentVault | [`0x66964e7F1d93a25b193c2FAF79686377882e5679`](https://sepolia.basescan.org/address/0x66964e7F1d93a25b193c2FAF79686377882e5679) |
 | Base Sepolia | MockToken (bUSD) | [`0x075E248d1123239dfb2B025989807226Cb19F887`](https://sepolia.basescan.org/address/0x075E248d1123239dfb2B025989807226Cb19F887) |
 | Base Sepolia | DemoNFT (first item tickets, no metadata) | [`0xcAE686F0DeC9c07F0C077F9977Ccd50b56986336`](https://sepolia.basescan.org/address/0xcAE686F0DeC9c07F0C077F9977Ccd50b56986336) |
-| Base Sepolia | ItemTicket (name, description, photo) | Pending deployment |
+| Base Sepolia | ItemTicket (name, description, photo) | [`0xEDEa5D5577A61bF39b16BdBAF98cb34145B0f6d2`](https://sepolia.basescan.org/address/0xEDEa5D5577A61bF39b16BdBAF98cb34145B0f6d2) |
 | Unichain Sepolia (1301) | PaymentVault | [`0x075E248d1123239dfb2B025989807226Cb19F887`](https://sepolia.uniscan.xyz/address/0x075E248d1123239dfb2B025989807226Cb19F887) |
 | Unichain Sepolia | MockToken (bUSD) | [`0x5c5C8665abd4812f7a61703D9e5A3697a5cd846c`](https://sepolia.uniscan.xyz/address/0x5c5C8665abd4812f7a61703D9e5A3697a5cd846c) |
 | Reactive Lasna (5318007) | ReactiveCoordinator | [`0x08aD64aEa58131dD168f13F3aeE4a2B872f5Ee18`](https://lasna.reactscan.net/address/0x08aD64aEa58131dD168f13F3aeE4a2B872f5Ee18) |
@@ -286,7 +286,7 @@ Optional photo uploads need a Pinata JWT in `PINATA_JWT` (server-side only). Wit
 | Escrow, vaults, coordinator | Deployed on Base Sepolia, Unichain Sepolia and Lasna. 57 contract tests pass. |
 | Live Reactive loop | Verified on-chain: a real auction settled through the app on Nov 27, 2026 ([proof above](#for-the-judges-proof-on-chain)). |
 | Frontend | Buyer, merchant, refund, faucet and activity flows used against the live contracts. 45 unit tests pass. |
-| Item tickets with name, description and photo | Contract written and tested. Deployment pending. |
+| Item tickets with name, description and photo | Deployed on Base Sepolia on Dec 3, 2026. Sell-page flow to be exercised in the demo run. |
 | Two-chain demo with a losing bid refunded | Planned for the demo video. |
 
 ---

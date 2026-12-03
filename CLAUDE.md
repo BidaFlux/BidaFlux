@@ -38,7 +38,7 @@ Further reading: `README.md` and `docs/`: `payment-flow.md`, `state-machine.md`,
     - `AuctionEscrow`, `PaymentVault`, `ReactiveCoordinator`;
     - `MockToken` (bUSD, 6 decimals, public `faucet` capped at 10,000 per call, no on-chain cooldown);
     - `DemoNFT` (`mint()` uses `++nextId`, empty tokenURI);
-    - **`ItemTicket`** (new, not yet deployed: `mint(name, description, image)`; tokenURI is base64 JSON metadata on-chain);
+    - **`ItemTicket`** (deployed 2026-12-03: `mint(name, description, image)`; tokenURI is base64 JSON metadata on-chain);
     - `spike/`.
   - `script/`: `Deploy.s.sol`, `Spike.s.sol`, **`DeployItemTicket.s.sol`**. `test/`: unit tests, `Integration.t.sol`, `ItemTicket.t.sol` (6 tests).
 - `deployments/full.json`: live addresses (below). `deployments/spike.json`: Reactive loop spike with recorded tx hashes and latency.
@@ -55,7 +55,7 @@ Further reading: `README.md` and `docs/`: `payment-flow.md`, `state-machine.md`,
 | Base Sepolia | PaymentVault | `0x66964e7F1d93a25b193c2FAF79686377882e5679` |
 | Base Sepolia | MockToken (bUSD) | `0x075E248d1123239dfb2B025989807226Cb19F887` |
 | Base Sepolia | DemoNFT | `0xcAE686F0DeC9c07F0C077F9977Ccd50b56986336` |
-| Base Sepolia | ItemTicket | **not deployed yet** |
+| Base Sepolia | ItemTicket | `0xEDEa5D5577A61bF39b16BdBAF98cb34145B0f6d2` (deployed 2026-12-03 from `0xDd25…d297`, block 67063771) |
 | Unichain Sepolia | PaymentVault | `0x075E248d1123239dfb2B025989807226Cb19F887` |
 | Unichain Sepolia | MockToken (bUSD) | `0x5c5C8665abd4812f7a61703D9e5A3697a5cd846c` |
 | Lasna | ReactiveCoordinator | `0x08aD64aEa58131dD168f13F3aeE4a2B872f5Ee18` |
@@ -69,7 +69,7 @@ The original deployer key lives on a **different computer**, not this one. No `.
 ```
 NEXT_PUBLIC_ESCROW=0xD7D02c519ef66C046c28299bf5f79A5733297aed
 NEXT_PUBLIC_NFT=0xcAE686F0DeC9c07F0C077F9977Ccd50b56986336
-NEXT_PUBLIC_ITEM_TICKET=            # fill in after ItemTicket is deployed
+NEXT_PUBLIC_ITEM_TICKET=0xEDEa5D5577A61bF39b16BdBAF98cb34145B0f6d2
 NEXT_PUBLIC_COORDINATOR=0x08aD64aEa58131dD168f13F3aeE4a2B872f5Ee18
 NEXT_PUBLIC_VAULT_BASE=0x66964e7F1d93a25b193c2FAF79686377882e5679
 NEXT_PUBLIC_VAULT_UNI=0x075E248d1123239dfb2B025989807226Cb19F887
@@ -153,7 +153,7 @@ On-chain leftovers:
 
 ## Next steps, in order (deadline 2026-12-05)
 
-1. **Deploy ItemTicket. The owner runs it in their own terminal:**
+1. **Deploy ItemTicket.** Done 2026-12-03: `0xEDEa5D5577A61bF39b16BdBAF98cb34145B0f6d2`, tx `0xa0e7008f…1abb6`. The owner ran:
    ```
    cd contracts && forge script script/DeployItemTicket.s.sol --rpc-url https://base-sepolia-rpc.publicnode.com --interactives 1 --broadcast
    ```
