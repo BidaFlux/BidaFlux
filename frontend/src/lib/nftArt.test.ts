@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { gradientFor, parseDataJson, resolveUri } from "./nftArt.js";
 
 test("ipfs uris go through a gateway", () => {
-  assert.equal(resolveUri("ipfs://Qm123/1.json"), "https://ipfs.io/ipfs/Qm123/1.json");
-  assert.equal(resolveUri("ipfs://ipfs/Qm123"), "https://ipfs.io/ipfs/Qm123");
+  assert.equal(resolveUri("ipfs://Qm123/1.json"), "https://gateway.pinata.cloud/ipfs/Qm123/1.json");
+  assert.equal(resolveUri("ipfs://ipfs/Qm123"), "https://gateway.pinata.cloud/ipfs/Qm123");
 });
 test("empty or unknown schemes give nothing", () => {
   assert.equal(resolveUri(""), undefined);
