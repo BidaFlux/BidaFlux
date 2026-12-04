@@ -1,5 +1,6 @@
 /** Resolving an NFT's image from tokenURI. Pure helpers; the fetch lives in the component. */
-const GATEWAY = "https://ipfs.io/ipfs/";
+/** Pinata's public gateway: ipfs.io refused requests (HTTP 429) when tested on 2026-12-04. */
+const GATEWAY = "https://gateway.pinata.cloud/ipfs/";
 
 export function resolveUri(uri: string): string | undefined {
   const u = uri.trim();
